@@ -1,0 +1,16 @@
+# dbt has its own environment. Its dependencies need an older protobuf than the collector uses, and
+# installing them together would change packages under a running collector.
+[project]
+name = "hfx-transit-dbt"
+version = "0.1.0"
+description = "dbt environment for the HFX Transit Reliability Observatory."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "dbt-core>=1.9,<2",
+    "dbt-duckdb>=1.9",
+    # The same version as the main project, so both can open the same database file.
+    "duckdb==2.0.1",
+]
+
+[tool.uv]
+package = false

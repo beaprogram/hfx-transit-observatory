@@ -1,0 +1,54 @@
+name: hfx_transit
+version: "0.1.0"
+profile: hfx_transit
+require-dbt-version: [">=1.9.0", "<2.0.0"]
+
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+target-path: target
+clean-targets: [target, logs]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # On-time limits, in seconds. Headline: Halifax Transit's standard, arrivals at timepoints.
+  # Secondary: departures at all stops.
+  early_limit_seconds: 60
+  headline_late_limit_seconds: 180
+  secondary_late_limit_seconds: 300
+
+  # An estimate counts as an observation if it was made at most this long before the departure.
+  observed_lead_seconds: 60
+  # The feed sometimes revises a stop long after the bus has passed it. An estimate that appears
+  # this long after the previous estimate had passed is ignored.
+  late_revision_seconds: 1800
+  # Delays outside these limits are treated as bad data, such as a bus assigned to the wrong trip.
+  implausible_early_seconds: 600
+  implausible_late_seconds: 7200
+  # Leave out the newest part of the data, where late buses have not arrived yet.
+  settle_seconds: 1800
+
+  frequent_headway_seconds: 900
+  headway_tolerance: 0.5
+
+  # A stop or route needs this many observations before it is ranked.
+  min_events_for_ranking: 30
+  # A service day is complete if the collector missed at most this share of it.
+  max_gap_share: 0.02
+
+  holiday_start: "2026-12-20"
+  holiday_end: "2027-01-04"
+
+models:
+  hfx_transit:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table

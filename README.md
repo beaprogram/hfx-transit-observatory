@@ -21,11 +21,11 @@ The headline metric uses Halifax Transit's own definition, so these numbers can 
 | On-time (headline) | Arrival between 1 minute early and 3 minutes late, at timepoints. This is [Halifax Transit's standard](https://cdn.halifax.ca/media/91554) for conventional buses. |
 | On-time (secondary) | Departure between 1 minute early and 5 minutes late, at all stops. |
 | On-time performance (OTP) | On-time stop events divided by total observed stop events. |
-| Observed stop event | The feed's last estimate for the stop was made no more than 60 seconds before departure, or after it. |
+| Observed stop event | A bus was assigned, and the feed's last estimate for the stop was made no more than 60 seconds before departure, or after it. Delays of more than 10 minutes early or 2 hours late are treated as bad data and counted separately. |
 | Data coverage | Observed stop events divided by scheduled stop events. Collector gaps are logged with a reason, so missing data can be explained. |
 | Headway adherence | Share of actual gaps between buses that are within 50% of the scheduled gap, on routes scheduled every 15 minutes or better. |
 
-Thresholds are configurable. Cancelled trips are reported separately and do not count in OTP. The two ferry routes are excluded. Trips that run past midnight stay on the service date they started on.
+Thresholds are set in `dbt/dbt_project.yml`. Cancelled trips are reported separately and do not count in OTP. The two ferry routes are excluded. Trips that run past midnight stay on the service date they started on.
 
 ## How to run
 
@@ -35,12 +35,14 @@ Requires macOS or Linux, [uv](https://docs.astral.sh/uv/) and make. The launchd 
 
 ```bash
 make setup
-make load-sample
+make build-sample
 ```
 
-This loads five routes and a short evening window, collected on December 15, 2026, into `data/sample.duckdb`.
+This loads five routes and a short evening window, collected on December 15, 2026, into `data/sample.duckdb`. It then builds and tests every model.
 
-**Load your own collected data:** `make load` rebuilds the raw tables in `data/warehouse.duckdb`. It can be rerun at any time, also while the collector is running.
+**Use your own collected data:** `make build` does the same in `data/warehouse.duckdb`. It can be rerun at any time, also while the collector is running. Close other programs that have the database open first.
+
+**Model documentation:** `make docs` writes a single page to `dbt/target/static_index.html`.
 
 Run `make help` for every target.
 
@@ -70,12 +72,15 @@ nohup .venv/bin/python -m hfx_transit collect > /dev/null 2>> logs/collector.std
 
 | What happened | What to do |
 |---|---|
-| The Mac restarted or you logged out | Connect the SSD, then run `make collector-start`. The job is not installed in the home folder, so it does not start by itself. |
-| The SSD was disconnected while the Mac stayed on | Reconnect it. launchd retries every minute and collection resumes by itself. |
+| The Mac restarted or you logged out | Log in with the SSD connected. Collection resumes by itself. |
+| The SSD was disconnected while the Mac stayed on | Reconnect it. Collection resumes by itself, within about a minute. |
+| The Mac was shut down | Nothing is collected until it is on and you have logged in. |
 | The same, but using the nohup fallback | Reconnect it, then run `make collector-nohup-start`. |
 | You want to unplug the SSD | Run `make collector-stop` first. This saves the last few minutes of data. |
 
-Then run `make collector-status`. The first lines should say `loaded, running` and `RUNNING`.
+Then run `make collector-status`. It should say `loaded, running`, `Autostart on` and `RUNNING`.
+
+`make collector-start` installs one small file outside the project, `~/Library/LaunchAgents/com.beaprogram.hfx-transit-collector.plist`. It starts the collector at login and whenever a drive is connected. Code, data and logs stay on the SSD. `make collector-stop` removes the file, so a stopped collector stays off, also after a restart. Run it once after January 16 to clean up.
 
 If the SSD disappears during a run, the collector exits without leaving partial files. The log is on the missing drive, so the reason goes to the macOS system log and to a small marker file, `/tmp/hfx-transit-collector-exit.json`. The next start uses that marker to explain the gap. Up to 5 minutes of unsaved data can be lost.
 
@@ -86,18 +91,46 @@ Every break longer than 90 seconds (6 minutes for alerts) is a row in `raw.colle
 | Reason | Meaning |
 |---|---|
 | `stopped_by_user`, `collection_finished` | Planned stop |
+| `system_shutdown` | The Mac was shut down or restarted, and the collector saved its data first |
+| `terminated` | macOS stopped the collector without a restart, for example at logout |
 | `ssd_disconnected`, `disk_write_error` | Storage problem |
-| `mac_asleep`, `mac_restarted` | The computer was off or asleep |
+| `mac_asleep`, `mac_restarted` | The Mac was asleep, or went off without a clean shutdown |
 | `dns_error`, `connection_error`, `timeout`, `request_error` | Network problem |
 | `http_503` and similar | The feed server returned an error |
-| `feed_not_updating`, `empty_feed`, `empty_response`, `invalid_feed` | The feed was reachable but had no usable new data |
+| `feed_not_updating`, `empty_feed`, `empty_response`, `invalid_feed` | The feed was reachable but had no usable new data. `empty_feed` is normal for bus positions at night. |
 | `collector_crashed`, `unclean_exit`, `collector_stalled`, `processing_error` | Collector problem, see the log |
+
+## Data model
+
+`make load` creates the raw tables, and dbt turns them into tested models.
+
+| Table in `marts` | One row per |
+|---|---|
+| `fct_stop_events` | Trip, stop and service date, with scheduled and observed times, delay, and a reason when there is no observation |
+| `agg_route_daily` | Route and service date |
+| `agg_route_hour` | Route, hour, and weekday or weekend |
+| `agg_route_headway` | Route and service date, for buses due every 15 minutes or less |
+| `agg_stop_reliability` | Stop, ranked by typical delay and by how much it varies |
+| `dim_dates`, `dim_routes`, `dim_stops` | Service date, route, stop |
+
+The fact table starts from the schedule, so missing data stays visible. `dim_dates.is_complete_day` marks the days that can be compared with each other.
+
+Four properties of the feed would give wrong results if they were ignored:
+
+| What the feed does | What the models do |
+|---|---|
+| Trips without an assigned bus repeat the schedule, so they look perfectly on time | Do not count them as observed |
+| Stops are renumbered when a detour adds temporary stops | Match on the stop id, not the stop number |
+| A few stops are revised long after the bus has passed | Ignore revisions that appear more than 30 minutes later |
+| A bus is sometimes assigned to the wrong trip | Exclude implausible delays and count them |
 
 ## Data limitations
 
 - Observed times are the realtime feed's own estimates, not a separate measurement from each bus.
 - Coverage is below 100%. Network outages, feed outages and collector restarts all create gaps.
 - Some buses appear to be assigned to the wrong trip. In the first test, one bus ran two trips almost exactly one hour before their scheduled time.
+- The feed almost always gives the same time for arrival and departure, so time spent waiting at a stop is not visible.
+- Buses often reach the last stop of a trip early, and last stops are timepoints. This lowers the headline metric. It is not confirmed whether Halifax Transit counts them. `fct_stop_events.stop_position` allows both versions.
 - The collection window includes the December holidays. December 20 to January 4 is tagged so it can be compared with normal service.
 
 ## ATTRIBUTION

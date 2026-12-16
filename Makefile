@@ -2,15 +2,23 @@
 SHELL := /bin/bash
 export UV_CACHE_DIR := $(CURDIR)/.uv-cache
 
+# dbt has its own environment in dbt/.venv, so it can never change packages that the running
+# collector uses.
+WAREHOUSE := $(CURDIR)/data/warehouse.duckdb
+SAMPLE_DB := $(CURDIR)/data/sample.duckdb
+DBT := DBT_PROFILES_DIR=$(CURDIR)/dbt dbt/.venv/bin/dbt
+
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format test fetch-static load load-sample sample collector-start \
+.PHONY: help setup lint format test fetch-static load load-sample sample models models-sample \
+	build build-sample docs collector-start \
 	collector-stop collector-status collector-logs collector-nohup-start collector-nohup-stop
 
 help: ## List the available targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
-setup: ## Create .venv and install locked dependencies
+setup: ## Create both environments and install locked dependencies
 	uv sync
+	uv sync --project dbt
 
 lint: ## Check code style
 	uv run ruff check .
@@ -31,6 +39,19 @@ load: ## Load all collected data into data/warehouse.duckdb (rerun any time)
 
 load-sample: ## Load the committed sample into data/sample.duckdb
 	HFX_DATA_DIR=data/sample HFX_DB_PATH=data/sample.duckdb uv run python -m hfx_transit load
+
+models: ## Build and test the dbt models in data/warehouse.duckdb
+	HFX_DB_PATH=$(WAREHOUSE) $(DBT) build --project-dir dbt
+
+models-sample: ## Build and test the dbt models in data/sample.duckdb
+	HFX_DB_PATH=$(SAMPLE_DB) $(DBT) build --project-dir dbt
+
+build: load models ## Load new data, then build and test the models (rerun any time)
+
+build-sample: load-sample models-sample ## The same, with the committed sample
+
+docs: ## Write the model documentation to dbt/target/static_index.html
+	HFX_DB_PATH=$(WAREHOUSE) $(DBT) docs generate --static --project-dir dbt
 
 sample: ## Rebuild data/sample from collected data (ARGS="--start 2026-12-16T06:00 --end ...")
 	uv run python -m hfx_transit sample $(ARGS)

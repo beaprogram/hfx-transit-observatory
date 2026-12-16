@@ -1,0 +1,133 @@
+version: 2
+
+models:
+  - name: stg_routes
+    description: Routes with typed columns and a readable mode.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [static_version, route_id]}
+    columns:
+      - name: route_mode
+        data_tests:
+          - accepted_values:
+              arguments: {values: [bus, ferry]}
+
+  - name: stg_trips
+    description: Scheduled trips.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [static_version, trip_id]}
+    columns:
+      - name: route_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_routes'), field: route_id}
+      - name: service_id
+        data_tests: [not_null]
+
+  - name: stg_stops
+    description: Stops with coordinates as numbers.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [static_version, stop_id]}
+    columns:
+      - name: stop_name
+        data_tests: [not_null]
+      - name: latitude
+        description: Must be inside the Halifax region.
+        data_tests:
+          - not_null
+          - between_values:
+              arguments: {min_value: 44.3, max_value: 45.3}
+      - name: longitude
+        data_tests:
+          - not_null
+          - between_values:
+              arguments: {min_value: -64.3, max_value: -62.5}
+
+  - name: stg_stop_times
+    description: >
+      Scheduled times in seconds after the start of the service day. Values above 86,400 belong to
+      trips that run past midnight.
+    data_tests:
+      # The realtime match relies on a trip visiting each stop only once.
+      - unique_combination:
+          arguments: {columns: [static_version, trip_id, stop_id]}
+    columns:
+      - name: trip_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_trips'), field: trip_id}
+      - name: stop_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_stops'), field: stop_id}
+      - name: departure_seconds
+        data_tests:
+          - not_null
+          - between_values:
+              arguments: {min_value: 0, max_value: 108000}
+
+  - name: stg_calendar
+    description: One row per service and weekday (1 is Monday) on which it normally runs.
+    columns:
+      - name: iso_weekday
+        data_tests: [not_null]
+
+  - name: stg_calendar_dates
+    description: Exceptions to the weekly calendar, such as holidays.
+    columns:
+      - name: exception_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [added, removed]}
+
+  - name: stg_static_versions
+    description: Schedule versions, with the date each one was downloaded.
+    columns:
+      - name: static_version
+        data_tests: [not_null, unique]
+
+  - name: stg_trip_updates
+    description: Every version of every estimate. vehicle_id is null when no bus was assigned.
+    columns:
+      - name: trip_id
+        data_tests: [not_null]
+      - name: service_date
+        data_tests: [not_null]
+      - name: stop_id
+        data_tests: [not_null]
+      - name: stop_relationship
+        data_tests:
+          - accepted_values:
+              arguments: {values: [SCHEDULED, SKIPPED, NO_DATA, UNSCHEDULED]}
+
+  - name: stg_vehicle_positions
+    description: Bus positions, one row per bus and time.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [vehicle_id, position_epoch]}
+
+  - name: stg_alerts
+    description: Service alerts with their latest content.
+    columns:
+      - name: alert_id
+        data_tests: [not_null, unique]
+
+  - name: stg_collector_gaps
+    description: Periods in which a feed was not collected, with the reason.
+    columns:
+      - name: feed
+        data_tests:
+          - accepted_values:
+              arguments: {values: [trip_updates, vehicle_positions, alerts]}
+      - name: reason
+        data_tests: [not_null]
+      - name: duration_seconds
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 3000000}

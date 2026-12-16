@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: int_service_dates
+    description: Every service date since collection started, with the schedule version that applied.
+    columns:
+      - name: service_date
+        data_tests: [not_null, unique]
+      - name: static_version
+        data_tests: [not_null]
+
+  - name: int_scheduled_stop_events
+    description: The full bus schedule for those dates, including events that cannot be measured yet.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [service_date, trip_id, stop_id]}
+
+  - name: int_realtime_stop_events
+    description: >
+      The final usable estimate for each trip and stop. Estimates without a bus, and revisions that
+      appear long after the bus has passed, are ignored.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [service_date, trip_id, stop_id]}
+
+  - name: int_trip_states
+    description: The last known state of each trip, used to recognise cancelled trips.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [service_date, trip_id]}
+
+  - name: int_alert_periods
+    description: When each alert applied, and to which route and stop.
+
+  - name: int_stop_events
+    description: Scheduled events matched to realtime, with a status and a reason for missing data.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [service_date, trip_id, stop_id]}
+
+  - name: int_headways
+    description: Scheduled and actual time between consecutive buses on frequent service.

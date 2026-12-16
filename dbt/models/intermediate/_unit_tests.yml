@@ -1,0 +1,97 @@
+version: 2
+
+unit_tests:
+  - name: trips_after_midnight_stay_on_their_service_date
+    description: A stop at 25:10:00 on December 15 is 01:10 on December 16, Halifax time.
+    model: int_scheduled_stop_events
+    given:
+      - input: ref('int_service_dates')
+        format: sql
+        rows: |
+          select
+              '2026-12-15'::date as service_date, 'v1' as static_version,
+              epoch('2026-12-15 00:00:00-04'::timestamptz)::bigint as day_start_epoch,
+              0::bigint as collection_start_epoch, 4000000000::bigint as collection_end_epoch
+      - input: ref('stg_calendar')
+        rows:
+          - {static_version: v1, service_id: weekday, start_date: 2026-11-30, end_date: 2027-02-21, iso_weekday: 2}
+      - input: ref('stg_calendar_dates')
+        rows: []
+      - input: ref('stg_trips')
+        rows:
+          - {static_version: v1, trip_id: night, route_id: "1", service_id: weekday}
+      - input: ref('stg_routes')
+        rows:
+          - {static_version: v1, route_id: "1", route_mode: bus}
+      - input: ref('stg_stop_times')
+        rows:
+          - {static_version: v1, trip_id: night, stop_id: a, stop_sequence: 1, arrival_seconds: 86340, departure_seconds: 86340}
+          - {static_version: v1, trip_id: night, stop_id: b, stop_sequence: 2, arrival_seconds: 90600, departure_seconds: 90600}
+    expect:
+      rows:
+        # 2026-12-15 23:59:00 and 2026-12-16 01:10:00 in Halifax
+        - {service_date: 2026-12-15, stop_id: a, stop_position: first, scheduled_departure_epoch: 1797393540}
+        - {service_date: 2026-12-15, stop_id: b, stop_position: last, scheduled_departure_epoch: 1797397800}
+
+  - name: removed_and_added_services_follow_the_calendar
+    description: On December 25, a Friday, the weekday service is removed and the Sunday one added.
+    model: int_scheduled_stop_events
+    given:
+      - input: ref('int_service_dates')
+        format: sql
+        rows: |
+          select
+              '2026-12-25'::date as service_date, 'v1' as static_version,
+              0::bigint as day_start_epoch, 0::bigint as collection_start_epoch,
+              4000000000::bigint as collection_end_epoch
+      - input: ref('stg_calendar')
+        rows:
+          - {static_version: v1, service_id: weekday, start_date: 2026-11-30, end_date: 2027-02-21, iso_weekday: 5}
+          - {static_version: v1, service_id: sunday, start_date: 2026-11-30, end_date: 2027-02-21, iso_weekday: 7}
+      - input: ref('stg_calendar_dates')
+        rows:
+          - {static_version: v1, service_id: weekday, service_date: 2026-12-25, exception_type: removed}
+          - {static_version: v1, service_id: sunday, service_date: 2026-12-25, exception_type: added}
+      - input: ref('stg_trips')
+        rows:
+          - {static_version: v1, trip_id: weekday_trip, route_id: "1", service_id: weekday}
+          - {static_version: v1, trip_id: sunday_trip, route_id: "1", service_id: sunday}
+      - input: ref('stg_routes')
+        rows:
+          - {static_version: v1, route_id: "1", route_mode: bus}
+      - input: ref('stg_stop_times')
+        rows:
+          - {static_version: v1, trip_id: weekday_trip, stop_id: a, stop_sequence: 1, arrival_seconds: 0, departure_seconds: 0}
+          - {static_version: v1, trip_id: sunday_trip, stop_id: a, stop_sequence: 1, arrival_seconds: 0, departure_seconds: 0}
+    expect:
+      rows:
+        - {trip_id: sunday_trip}
+
+  - name: only_real_and_timely_estimates_are_used
+    description: >
+      Ignores a revision made an hour after the bus passed, estimates without a bus, and estimates
+      made too long before the departure. A long delay that is updated all the time is kept.
+    model: int_realtime_stop_events
+    given:
+      - input: ref('stg_trip_updates')
+        format: sql
+        rows: |
+          select
+              '2026-12-15'::date as service_date, 'trip' as trip_id, stop_id,
+              'SCHEDULED' as stop_relationship, vehicle_id, 1000::bigint as scheduled_departure_epoch,
+              departure as arrival_epoch, departure as departure_epoch,
+              first_seen as first_seen_epoch, last_seen as last_seen_epoch
+          from (values
+              ('revised', '1', 1100::bigint, 900::bigint, 1150::bigint),
+              ('revised', '1', 5400, 5380, 5500),
+              ('no_bus', null, 1000, 900, 1200),
+              ('too_old', '1', 1100, 900, 1039),
+              ('very_late', '1', 1100, 900, 1000), ('very_late', '1', 2700, 1030, 2600),
+              ('very_late', '1', 4000, 2630, 4010)
+          ) as t (stop_id, vehicle_id, departure, first_seen, last_seen)
+    expect:
+      rows:
+        - {stop_id: revised, departure_epoch: 1100, is_final_estimate: true}
+        - {stop_id: no_bus, departure_epoch: null, is_final_estimate: null}
+        - {stop_id: too_old, departure_epoch: 1100, is_final_estimate: false}
+        - {stop_id: very_late, departure_epoch: 4000, is_final_estimate: true}

@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Tables and views created by `make load`. All values are exactly as published.
+    tables:
+      - name: routes
+        description: Bus and ferry routes.
+      - name: trips
+        description: Scheduled trips.
+      - name: stops
+        description: Stop names and locations.
+      - name: stop_times
+        description: Scheduled time of every trip at every stop.
+      - name: calendar
+        description: Weekdays on which each service runs.
+      - name: calendar_dates
+        description: Dates on which a service is added or removed.
+      - name: static_versions
+        description: Each schedule version that was downloaded.
+      - name: rt_trip_updates
+        description: Arrival and departure estimates, one row per version of an estimate.
+      - name: rt_vehicle_positions
+        description: Bus positions.
+      - name: rt_alerts
+        description: Service alerts.
+      - name: collector_gaps
+        description: Periods without data, with the reason.

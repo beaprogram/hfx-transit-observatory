@@ -1,0 +1,10 @@
+hfx_transit:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('HFX_DB_PATH') }}"
+      schema: main
+      threads: 4
+      settings:
+        TimeZone: America/Halifax

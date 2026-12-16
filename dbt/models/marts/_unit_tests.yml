@@ -1,0 +1,37 @@
+version: 2
+
+unit_tests:
+  - name: on_time_limits_are_inclusive
+    description: Checks the exact limits of both on-time definitions.
+    model: fct_stop_events
+    given:
+      - input: ref('int_stop_events')
+        format: sql
+        rows: |
+          select
+              '2026-12-15'::date as service_date, '1' as route_id, 0 as direction_id,
+              'trip' as trip_id, stop_id, 1 as stop_sequence, 'middle' as stop_position,
+              is_timepoint, '2721' as vehicle_id,
+              1797300000::bigint as scheduled_arrival_epoch,
+              1797300000::bigint as scheduled_departure_epoch,
+              1797300000::bigint + delay as arrival_epoch,
+              1797300000::bigint + delay as departure_epoch,
+              delay as arrival_delay, delay as departure_delay,
+              status as event_status, null::varchar as missing_reason, null::varchar as gap_reason
+          from (values
+              ('early_ok', true, -60, 'observed'), ('too_early', true, -61, 'observed'),
+              ('late_ok', true, 180, 'observed'), ('late_headline', true, 181, 'observed'),
+              ('late_both', true, 301, 'observed'), ('no_timepoint', false, 0, 'observed'),
+              ('bad_data', true, 0, 'implausible')
+          ) as t (stop_id, is_timepoint, delay, status)
+      - input: ref('int_alert_periods')
+        rows: []
+    expect:
+      rows:
+        - {stop_id: early_ok, is_on_time_headline: true, is_on_time_secondary: true, punctuality: on_time}
+        - {stop_id: too_early, is_on_time_headline: false, is_on_time_secondary: false, punctuality: early}
+        - {stop_id: late_ok, is_on_time_headline: true, is_on_time_secondary: true, punctuality: on_time}
+        - {stop_id: late_headline, is_on_time_headline: false, is_on_time_secondary: true, punctuality: on_time}
+        - {stop_id: late_both, is_on_time_headline: false, is_on_time_secondary: false, punctuality: late}
+        - {stop_id: no_timepoint, is_on_time_headline: null, is_on_time_secondary: true, punctuality: on_time}
+        - {stop_id: bad_data, is_on_time_headline: null, is_on_time_secondary: null, punctuality: null}

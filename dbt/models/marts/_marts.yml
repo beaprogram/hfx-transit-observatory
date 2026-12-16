@@ -1,0 +1,163 @@
+version: 2
+
+models:
+  - name: fct_stop_events
+    description: >
+      One row per trip, stop and service date. Starts from the schedule, so missing data stays
+      visible. Only events inside the collection window are included.
+    columns:
+      - name: stop_event_id
+        data_tests: [not_null, unique]
+      - name: service_date
+        description: The date the trip started on. Trips after midnight keep this date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_dates'), field: service_date}
+      - name: route_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_routes'), field: route_id}
+      - name: stop_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_stops'), field: stop_id}
+      - name: trip_id
+        data_tests: [not_null]
+      - name: scheduled_departure_at
+        description: Halifax local time.
+        data_tests: [not_null]
+      - name: stop_position
+        description: >
+          First, middle or last stop of the trip. Buses often reach the last stop early, which
+          lowers the headline metric although no boarding passenger is affected.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [first, middle, last]}
+      - name: event_status
+        description: >
+          observed, or why there is no delay. "implausible" means the delay was outside the sane
+          range, for example because a bus was assigned to the wrong trip.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [observed, missing, skipped, cancelled, implausible]}
+      - name: missing_reason
+        description: >
+          collector_gap (the collector was down, see gap_reason), trip_not_in_feed,
+          stop_not_in_feed, no_bus_assigned, or tracking_lost (the last estimate was made more than
+          60 seconds before the departure).
+        data_tests:
+          - not_null:
+              config: {where: "event_status = 'missing'"}
+          - accepted_values:
+              arguments:
+                values:
+                  - collector_gap
+                  - trip_not_in_feed
+                  - stop_not_in_feed
+                  - no_bus_assigned
+                  - tracking_lost
+      - name: departure_delay_seconds
+        description: Observed minus scheduled departure. Negative is early.
+        data_tests:
+          - not_null:
+              config: {where: "event_status = 'observed'"}
+      - name: is_on_time_headline
+        description: Arrival 1 minute early to 3 minutes late. Null if not a timepoint or not observed.
+      - name: is_on_time_secondary
+        description: Departure 1 minute early to 5 minutes late, at all stops. Null if not observed.
+      - name: punctuality
+        description: Based on the secondary limits.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [early, on_time, late]}
+      - name: has_route_detour
+        description: A detour alert named this route at the scheduled time.
+      - name: has_stop_alert
+        description: An alert named this route and this stop at the scheduled time.
+
+  - name: dim_dates
+    description: Service dates with day type, holiday tag and completeness.
+    columns:
+      - name: service_date
+        data_tests: [not_null, unique]
+      - name: day_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [weekday, weekend]}
+      - name: service_period
+        description: holiday from December 20 to January 4, otherwise normal.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [normal, holiday]}
+      - name: is_complete_day
+        description: The whole service day was collected, with at most 2% lost to collector gaps.
+        data_tests: [not_null]
+
+  - name: dim_routes
+    description: Bus routes. The two ferry routes are excluded.
+    columns:
+      - name: route_id
+        data_tests: [not_null, unique]
+      - name: route_label
+        data_tests: [not_null]
+
+  - name: dim_stops
+    description: Stops used by buses, with coordinates and the routes that serve them.
+    columns:
+      - name: stop_id
+        data_tests: [not_null, unique]
+      - name: stop_name
+        data_tests: [not_null]
+
+  - name: agg_route_daily
+    description: Reliability per route and service date.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [service_date, route_id]}
+    columns: &rates
+      - name: otp_headline
+        description: Share of timepoint arrivals on time, from 0 to 1.
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: otp_secondary
+        description: Share of departures on time at all stops, from 0 to 1.
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: data_coverage
+        description: Observed stop events divided by scheduled stop events, from 0 to 1.
+        data_tests:
+          - not_null
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: agg_route_hour
+    description: Reliability per route, hour of day and weekday or weekend.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [route_id, day_type, scheduled_hour]}
+    columns: *rates
+
+  - name: agg_stop_reliability
+    description: Reliability per stop, ranked by typical delay and by how much it varies.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [stop_id]}
+    columns: *rates
+
+  - name: agg_route_headway
+    description: Headway adherence per route and service date, for buses due every 15 minutes or less.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [service_date, route_id]}
+    columns:
+      - name: headway_adherence
+        data_tests:
+          - not_null
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
