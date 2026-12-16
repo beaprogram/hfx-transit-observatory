@@ -102,6 +102,8 @@ Every break longer than 90 seconds (6 minutes for alerts) is a row in `raw.colle
 
 ## ATTRIBUTION
 
-> **Pending confirmation.** The exact licence wording for Halifax open data will be placed here once it has been verified against the [Halifax Open Data Licence](https://data-hrm.hub.arcgis.com/pages/open-data-licence).
+Contains information licenced under the Open Government Licence—Halifax.
 
-This is an independent project. It is not affiliated with or endorsed by Halifax Transit or Halifax Regional Municipality.
+Licence: [Open Government Licence, Halifax](https://data-hrm.hub.arcgis.com/pages/open-data-licence)
+
+This project is independent and is not endorsed by Halifax Regional Municipality or Halifax Transit.

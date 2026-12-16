@@ -11,6 +11,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
+from .attribution import ATTRIBUTION, DISCLAIMER, LICENCE_URL
 from .config import LOCAL_TZ, PROJECT_ROOT, Settings
 
 SAMPLE_DIR = PROJECT_ROOT / "data" / "sample"
@@ -53,6 +54,46 @@ def _write_static(source: Path, dest: Path, routes: list[str]) -> set[str]:
         for name, frame in tables.items():
             archive.writestr(name, frame.to_csv(index=False))
     return set(tables["trips.txt"]["trip_id"])
+
+
+def write_readme(sample_dir: Path) -> None:
+    """Describe the sample from its own files, so the text always matches the data."""
+    (archive_path,) = (sample_dir / "static").glob("*.zip")
+    with zipfile.ZipFile(archive_path) as archive:
+        routes = ", ".join(_read(archive, "routes.txt")["route_id"])
+    with duckdb.connect() as con:
+        first, last = con.execute(
+            "select min(first_seen_at), max(last_seen_at) from read_parquet(?)",
+            [str(sample_dir / "realtime" / "trip_updates" / "*" / "*.parquet")],
+        ).fetchone()
+    start, end = (
+        datetime.fromtimestamp(stamp, LOCAL_TZ).strftime("%Y-%m-%d %H:%M")
+        for stamp in (first, last)
+    )
+    (sample_dir / "README.md").write_text(
+        f"""# Sample data
+
+A small slice of real data, so the project works without weeks of collection.
+
+- Routes: {routes}
+- Realtime data: {start} to {end}, Halifax time
+- `static/`: the published schedule, reduced to these routes
+- `realtime/`: trip updates, vehicle positions, service alerts and collector gaps
+
+Load it with `make load-sample`. `make sample` rebuilds this folder, including this file.
+
+The sample is too small to support conclusions about service quality.
+
+## Attribution
+
+{ATTRIBUTION}
+
+Licence: [Open Government Licence, Halifax]({LICENCE_URL})
+
+The data was filtered and reformatted for this project. {DISCLAIMER}
+""",
+        encoding="utf-8",
+    )
 
 
 def build_sample(
@@ -118,6 +159,7 @@ def build_sample(
         raise ValueError(
             "No trip updates match those routes and times. The sample was not changed."
         )
+    write_readme(staging)
     shutil.rmtree(sample_dir, ignore_errors=True)
     staging.rename(sample_dir)
     return counts
