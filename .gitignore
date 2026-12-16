@@ -14,9 +14,6 @@ data/raw/
 *.tmp
 logs/
 
-# Rendered launchd plist (contains an absolute local path)
-ops/generated/
-
 # dbt output
 dbt/target/
 dbt/logs/
