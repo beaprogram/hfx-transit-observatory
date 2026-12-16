@@ -31,8 +31,8 @@ models:
         data_tests: [not_null]
       - name: stop_position
         description: >
-          First, middle or last stop of the trip. Buses often reach the last stop early, which
-          lowers the headline metric although no boarding passenger is affected.
+          First, middle or last stop of the trip. Last stops are timepoints and count in the
+          headline metric. Frequent early arrivals there point to spare time in the schedule.
         data_tests:
           - accepted_values:
               arguments: {values: [first, middle, last]}
@@ -121,6 +121,20 @@ models:
     columns: &rates
       - name: otp_headline
         description: Share of timepoint arrivals on time, from 0 to 1.
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: otp_excluding_last_stop
+        description: The headline metric without the last stop of each trip, from 0 to 1.
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: last_stop_arrivals
+        description: Observed arrivals at the last stop of a trip.
+      - name: last_stop_early_share
+        description: >
+          Share of those arrivals that were more than 1 minute early, from 0 to 1. A high share
+          points to spare time in the schedule (padding).
         data_tests:
           - between_values:
               arguments: {min_value: 0, max_value: 1}

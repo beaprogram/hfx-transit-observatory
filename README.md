@@ -12,13 +12,15 @@
 | Halifax Transit published result, April to June 2025 | 72% on time | [2025/26 Q1 performance report](https://cdn.halifax.ca/media/92630) |
 | This project | Published after the first full analysis | `fct_stop_events` |
 
-The headline metric uses Halifax Transit's own definition, so these numbers can be read side by side. The time periods differ, so a gap between them is not proof of a change in service.
+The headline metric uses Halifax Transit's own definition. Terminals are timepoints, so the last stop of each trip counts, and these numbers can be read side by side. The time periods differ, so a gap between them is not proof of a change in service.
 
 ## Metric definitions
 
 | Metric | Definition |
 |---|---|
 | On-time (headline) | Arrival between 1 minute early and 3 minutes late, at timepoints. This is [Halifax Transit's standard](https://cdn.halifax.ca/media/91554) for conventional buses. |
+| Headline without last stops | The headline metric, leaving out the last stop of each trip. It shows how much arrivals at the end of the line affect the result. |
+| Early at the last stop | Share of arrivals at the last stop of a trip that are more than 1 minute early. A high share points to spare time in the schedule (padding). |
 | On-time (secondary) | Departure between 1 minute early and 5 minutes late, at all stops. |
 | On-time performance (OTP) | On-time stop events divided by total observed stop events. |
 | Observed stop event | A bus was assigned, and the feed's last estimate for the stop was made no more than 60 seconds before departure, or after it. Delays of more than 10 minutes early or 2 hours late are treated as bad data and counted separately. |
@@ -128,9 +130,9 @@ Four properties of the feed would give wrong results if they were ignored:
 
 - Observed times are the realtime feed's own estimates, not a separate measurement from each bus.
 - Coverage is below 100%. Network outages, feed outages and collector restarts all create gaps.
+- Buses due during a collector gap are never counted, even if they were seen afterwards. Only the late ones would be seen, which would bias the result.
 - Some buses appear to be assigned to the wrong trip. In the first test, one bus ran two trips almost exactly one hour before their scheduled time.
 - The feed almost always gives the same time for arrival and departure, so time spent waiting at a stop is not visible.
-- Buses often reach the last stop of a trip early, and last stops are timepoints. This lowers the headline metric. It is not confirmed whether Halifax Transit counts them. `fct_stop_events.stop_position` allows both versions.
 - The collection window includes the December holidays. December 20 to January 4 is tagged so it can be compared with normal service.
 
 ## ATTRIBUTION

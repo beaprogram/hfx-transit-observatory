@@ -35,3 +35,28 @@ unit_tests:
         - {stop_id: late_both, is_on_time_headline: false, is_on_time_secondary: false, punctuality: late}
         - {stop_id: no_timepoint, is_on_time_headline: null, is_on_time_secondary: true, punctuality: on_time}
         - {stop_id: bad_data, is_on_time_headline: null, is_on_time_secondary: null, punctuality: null}
+
+  - name: last_stops_count_in_the_headline_and_are_also_shown_separately
+    description: >
+      Two on-time arrivals on the way and three at the last stop, of which two are early. An arrival
+      exactly 1 minute early is on time.
+    model: agg_route_daily
+    given:
+      - input: ref('fct_stop_events')
+        format: sql
+        rows: |
+          select
+              '2026-12-15'::date as service_date, '1' as route_id, trip_id, stop_position,
+              'observed' as event_status, delay as arrival_delay_seconds,
+              delay as departure_delay_seconds, delay between -60 and 180 as is_on_time_headline,
+              delay between -60 and 300 as is_on_time_secondary, 'on_time' as punctuality
+          from (values
+              ('a', 'first', 0), ('a', 'middle', 100), ('a', 'last', -61),
+              ('b', 'last', -200), ('c', 'last', -60)
+          ) as t (trip_id, stop_position, delay)
+      - input: ref('dim_dates')
+        rows:
+          - {service_date: 2026-12-15, day_type: weekday, service_period: normal, is_complete_day: true}
+    expect:
+      rows:
+        - {route_id: "1", timepoint_events: 5, otp_headline: 0.6, otp_excluding_last_stop: 1.0, last_stop_arrivals: 3, last_stop_early_share: 0.6667}

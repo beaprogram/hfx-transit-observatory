@@ -95,3 +95,43 @@ unit_tests:
         - {stop_id: no_bus, departure_epoch: null, is_final_estimate: null}
         - {stop_id: too_old, departure_epoch: 1100, is_final_estimate: false}
         - {stop_id: very_late, departure_epoch: 4000, is_final_estimate: true}
+
+  - name: buses_due_during_a_gap_are_not_measured
+    description: >
+      The bus due in the gap was 30 minutes late, so it was still seen after the gap. Counting it
+      would be biased, because an on-time bus would not have been seen.
+    model: int_stop_events
+    given:
+      - input: ref('int_scheduled_stop_events')
+        format: sql
+        rows: |
+          select
+              '2026-12-16'::date as service_date, trip_id, 'a' as stop_id, '1' as route_id,
+              due as scheduled_arrival_epoch, due as scheduled_departure_epoch,
+              true as is_in_collection_window
+          from (values
+              ('before', 9000::bigint), ('during', 11000::bigint), ('after', 12100::bigint)
+          ) as t (trip_id, due)
+      - input: ref('int_realtime_stop_events')
+        format: sql
+        rows: |
+          select
+              '2026-12-16'::date as service_date, trip_id, 'a' as stop_id, '1' as vehicle_id,
+              'SCHEDULED' as stop_relationship, seen as arrival_epoch, seen as departure_epoch,
+              seen as last_seen_epoch, true as is_final_estimate
+          from (values
+              ('before', 9010::bigint), ('during', 12800::bigint), ('after', 12130::bigint)
+          ) as t (trip_id, seen)
+      - input: ref('int_trip_states')
+        rows:
+          - {service_date: 2026-12-16, trip_id: before, trip_relationship: SCHEDULED, had_vehicle: true}
+          - {service_date: 2026-12-16, trip_id: during, trip_relationship: SCHEDULED, had_vehicle: true}
+          - {service_date: 2026-12-16, trip_id: after, trip_relationship: SCHEDULED, had_vehicle: true}
+      - input: ref('stg_collector_gaps')
+        rows:
+          - {feed: trip_updates, gap_start_epoch: 10000, gap_end_epoch: 12000, duration_seconds: 2000, reason: system_shutdown}
+    expect:
+      rows:
+        - {trip_id: before, event_status: observed, missing_reason: null, gap_reason: null}
+        - {trip_id: during, event_status: missing, missing_reason: collector_gap, gap_reason: system_shutdown}
+        - {trip_id: after, event_status: observed, missing_reason: null, gap_reason: null}

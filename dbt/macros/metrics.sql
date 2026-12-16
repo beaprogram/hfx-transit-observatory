@@ -15,6 +15,13 @@
     count(is_on_time_headline) as timepoint_events,
     count(*) filter (where is_on_time_headline) as timepoint_events_on_time,
     {{ rate('is_on_time_headline') }} as otp_headline,
+    {{ rate("case when stop_position <> 'last' then is_on_time_headline end") }}
+        as otp_excluding_last_stop,
+    count(case when stop_position = 'last' then arrival_delay_seconds end) as last_stop_arrivals,
+    {{ rate(
+        "case when stop_position = 'last' then arrival_delay_seconds < -"
+        ~ var('early_limit_seconds') ~ " end"
+    ) }} as last_stop_early_share,
     count(*) filter (where is_on_time_secondary) as stop_events_on_time,
     {{ rate('is_on_time_secondary') }} as otp_secondary,
     {{ rate("punctuality = 'early'") }} as early_share,

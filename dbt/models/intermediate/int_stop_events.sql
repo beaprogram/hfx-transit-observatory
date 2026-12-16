@@ -3,9 +3,27 @@ with scheduled as (
     select * from {{ ref('int_scheduled_stop_events') }} where is_in_collection_window
 ),
 
+-- Nothing due during a collector gap is measured. A bus due in the gap is only seen if it was late
+-- enough to still be on its way afterwards, so counting it would make the service look worse.
+-- The margins cover buses that were due just before or after the gap.
+in_gap as (
+    select
+        scheduled.service_date,
+        scheduled.trip_id,
+        scheduled.stop_id,
+        arg_max(gaps.reason, gaps.duration_seconds) as gap_reason
+    from scheduled
+    inner join {{ ref('stg_collector_gaps') }} as gaps
+        on gaps.feed = 'trip_updates'
+        and gaps.gap_start_epoch <= scheduled.scheduled_departure_epoch + 300
+        and gaps.gap_end_epoch >= scheduled.scheduled_departure_epoch - 60
+    group by scheduled.service_date, scheduled.trip_id, scheduled.stop_id
+),
+
 matched as (
     select
         scheduled.*,
+        in_gap.gap_reason as overlapping_gap_reason,
         realtime.vehicle_id,
         realtime.arrival_epoch,
         realtime.departure_epoch,
@@ -24,6 +42,10 @@ matched as (
     left join {{ ref('int_trip_states') }} as trips
         on trips.service_date = scheduled.service_date
         and trips.trip_id = scheduled.trip_id
+    left join in_gap
+        on in_gap.service_date = scheduled.service_date
+        and in_gap.trip_id = scheduled.trip_id
+        and in_gap.stop_id = scheduled.stop_id
 ),
 
 classified as (
@@ -41,7 +63,7 @@ with_status as (
         case
             when trip_relationship = 'CANCELED' then 'cancelled'
             when stop_relationship = 'SKIPPED' then 'skipped'
-            when not is_final_estimate then 'missing'
+            when overlapping_gap_reason is not null or not is_final_estimate then 'missing'
             when
                 least(departure_delay, arrival_delay, trip_median_delay)
                 < -{{ var('implausible_early_seconds') }}
@@ -51,37 +73,17 @@ with_status as (
             else 'observed'
         end as event_status
     from classified
-),
-
-missing_gaps as (
-    select
-        events.service_date,
-        events.trip_id,
-        events.stop_id,
-        arg_max(gaps.reason, gaps.duration_seconds) as gap_reason
-    from with_status as events
-    inner join {{ ref('stg_collector_gaps') }} as gaps
-        on gaps.feed = 'trip_updates'
-        -- Include buses that were due just before the gap and may have been a few minutes late.
-        and gaps.gap_start_epoch <= events.scheduled_departure_epoch + 300
-        and gaps.gap_end_epoch >= events.scheduled_departure_epoch - 60
-    where events.event_status = 'missing'
-    group by events.service_date, events.trip_id, events.stop_id
 )
 
 select
-    events.* exclude (trip_median_delay),
+    * exclude (trip_median_delay, overlapping_gap_reason),
     case
-        when events.event_status <> 'missing' then null
-        when gaps.gap_reason is not null then 'collector_gap'
-        when events.trip_relationship is null then 'trip_not_in_feed'
-        when not events.had_vehicle then 'no_bus_assigned'
-        when events.departure_epoch is null then 'stop_not_in_feed'
+        when event_status <> 'missing' then null
+        when overlapping_gap_reason is not null then 'collector_gap'
+        when trip_relationship is null then 'trip_not_in_feed'
+        when not had_vehicle then 'no_bus_assigned'
+        when departure_epoch is null then 'stop_not_in_feed'
         else 'tracking_lost'
     end as missing_reason,
-    gaps.gap_reason
-from with_status as events
-left join missing_gaps as gaps
-    on gaps.service_date = events.service_date
-    and gaps.trip_id = events.trip_id
-    and gaps.stop_id = events.stop_id
+    case when event_status = 'missing' then overlapping_gap_reason end as gap_reason
+from with_status
