@@ -1,0 +1,29 @@
+# Environment and caches
+.venv/
+.uv-cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Collected data, databases and logs (too large or machine specific)
+data/raw/
+*.duckdb
+*.duckdb.wal
+*.tmp
+logs/
+
+# Rendered launchd plist (contains an absolute local path)
+ops/generated/
+
+# dbt output
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+
+# Secrets and macOS files
+.env
+.streamlit/secrets.toml
+.DS_Store
+._*

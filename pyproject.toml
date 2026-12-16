@@ -1,0 +1,41 @@
+[project]
+name = "hfx-transit-observatory"
+version = "0.1.0"
+description = "Measures how reliable Halifax Transit buses are, using public GTFS static and realtime feeds."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "duckdb>=1.1",
+    "gtfs-realtime-bindings>=2.0",
+    "pandas>=2.2",
+    "pyarrow>=17.0",
+    "requests>=2.32",
+]
+
+[project.scripts]
+hfx-transit = "hfx_transit.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hfx_transit"]
+
+[tool.uv]
+cache-dir = ".uv-cache"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PTH"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+cache_dir = ".pytest_cache"
