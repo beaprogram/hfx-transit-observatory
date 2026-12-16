@@ -1,12 +1,15 @@
+import dataclasses
 import json
+import signal
 import time
+from datetime import UTC, datetime
 
 import pyarrow.parquet as pq
 import pytest
 import requests
 
 from hfx_transit import collector as module
-from hfx_transit.collector import EXIT_STORAGE, Collector, backoff_seconds, run_collector
+from hfx_transit.collector import EXIT_OK, EXIT_STORAGE, Collector, backoff_seconds, run_collector
 from hfx_transit.storage import write_json_atomic
 
 from .conftest import add_stop, add_trip, new_feed
@@ -108,6 +111,66 @@ def test_unmount_exits_cleanly_and_the_next_start_logs_the_gap(settings, monkeyp
     )
     collector._recover_previous_run()
     collector.poll("trip_updates")
-    (gap,) = collector.buffers["gaps"]
+    assert collector.buffers["gaps"] == []  # Nothing is logged twice once the data returns.
+    (gap,) = [row for row in saved_rows(settings, "gaps") if row["feed"] == "trip_updates"]
     assert gap["reason"] == "ssd_disconnected"
     assert gap["gap_start"] == int(lost)
+
+
+def stopped_run(settings, stopped_at: float, reason: str) -> Collector:
+    """A collector that starts after an earlier run stopped cleanly at `stopped_at`."""
+    collector = Collector(settings, FakeSession(trip_feed(int(time.time()), 0)))
+    write_json_atomic(
+        {
+            "status": "stopped",
+            "stop_reason": reason,
+            "updated_at": stopped_at,
+            "last_flush_at": stopped_at,
+            "feeds": {feed: {"last_success_at": stopped_at - 10} for feed in module.REALTIME_URLS},
+        },
+        settings.heartbeat_path,
+        collector.guard,
+    )
+    return collector
+
+
+def test_start_after_a_shutdown_saves_the_gap_at_once(settings, monkeypatch):
+    stopped_at = time.time() - 40_000
+    monkeypatch.setattr(module, "boot_time", lambda: time.time() - 600)
+    stopped_run(settings, stopped_at, "terminated")._recover_previous_run()
+    rows = saved_rows(settings, "gaps")
+    assert {row["feed"] for row in rows} == set(module.REALTIME_URLS)
+    assert {row["reason"] for row in rows} == {"system_shutdown"}
+    assert {row["gap_start"] for row in rows} == {int(stopped_at)}
+
+
+def test_short_restart_is_not_a_gap(settings, monkeypatch):
+    monkeypatch.setattr(module, "boot_time", lambda: None)
+    collector = stopped_run(settings, time.time() - 20, "stopped_by_user")
+    collector._recover_previous_run()
+    collector.poll("trip_updates")
+    assert saved_rows(settings, "gaps") == collector.buffers["gaps"] == []
+
+
+@pytest.mark.parametrize(
+    ("signum", "user_asked", "expected"),
+    [
+        (signal.SIGTERM, True, "stopped_by_user"),
+        (signal.SIGTERM, False, "terminated"),
+        (signal.SIGINT, False, "stopped_by_user"),
+    ],
+)
+def test_signals_are_told_apart(settings, signum, user_asked, expected):
+    collector = Collector(settings, FakeSession())
+    if user_asked:
+        write_json_atomic({"at": time.time()}, settings.stop_request_path, collector.guard)
+    collector.request_stop(signum, None)
+    settings.stop_request_path.unlink(missing_ok=True)
+    collector.request_stop(signal.SIGTERM, None)  # A second signal must not change the reason.
+    assert collector.stop_reason == expected
+
+
+def test_start_after_the_last_day_does_nothing(settings):
+    ended = dataclasses.replace(settings, collect_until=datetime(2026, 1, 1, tzinfo=UTC))
+    assert Collector(ended, FakeSession()).run() == EXIT_OK
+    assert not settings.heartbeat_path.exists()

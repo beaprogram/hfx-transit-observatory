@@ -25,6 +25,9 @@ from .guard import StorageGuard, StorageUnavailable
 EXIT_OK = 0
 EXIT_CRASHED = 1
 EXIT_ALREADY_RUNNING = 3
+# Stopped by a signal that did not come from the user. Not zero, so launchd starts it again, unless
+# the Mac is shutting down.
+EXIT_TERMINATED = 143
 EXIT_STORAGE = 75  # Not zero, so launchd tries again and recovers when the drive returns.
 
 UNMOUNT_SETTLE_SECONDS = 2
@@ -89,7 +92,7 @@ def supervise(settings: Settings, command: list[str] | None = None) -> int:
     signal.signal(signal.SIGINT, forward)
 
     code = worker.wait()
-    if code in (EXIT_OK, EXIT_ALREADY_RUNNING):
+    if code in (EXIT_OK, EXIT_ALREADY_RUNNING, EXIT_TERMINATED):
         return code
     # Give a forced unmount a moment to finish, so the drive is not reported as healthy.
     time.sleep(UNMOUNT_SETTLE_SECONDS)

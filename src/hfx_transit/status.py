@@ -10,6 +10,7 @@ from pathlib import Path
 import duckdb
 
 from .config import LOCAL_TZ, Settings
+from .gaps import boot_time, stop_reason
 from .storage import read_json
 
 
@@ -60,7 +61,8 @@ def print_status(settings: Settings) -> int:
     limit = 2 * settings.request_timeout_seconds * 3 + settings.poll_seconds
     healthy = False
     if heartbeat["status"] == "stopped":
-        print(f"STOPPED      {_local(heartbeat['updated_at'])} ({heartbeat['stop_reason']})")
+        reason = stop_reason(heartbeat, boot_time())
+        print(f"STOPPED      {_local(heartbeat['updated_at'])} ({reason})")
     elif not _process_alive(heartbeat["pid"]):
         print(f"NOT RUNNING  Last heartbeat {_age(age)} ago. See 'Restarting' in the README.")
     elif age > limit:

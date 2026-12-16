@@ -15,7 +15,7 @@ import requests
 
 from . import schemas
 from .config import LOCAL_TZ, REALTIME_URLS, Settings
-from .gaps import FeedHealth, boot_time, explain_restart
+from .gaps import FeedHealth, boot_time, classify_stop, downtime_gaps, explain_restart
 from .guard import StorageGuard, StorageUnavailable
 from .parser import FeedError, alert_rows, parse_feed, trip_update_rows, vehicle_position_rows
 from .static_feed import fetch_static
@@ -25,7 +25,13 @@ from .storage import (
     write_json_atomic,
     write_parquet_atomic,
 )
-from .supervisor import EXIT_ALREADY_RUNNING, EXIT_CRASHED, EXIT_OK, EXIT_STORAGE
+from .supervisor import (
+    EXIT_ALREADY_RUNNING,
+    EXIT_CRASHED,
+    EXIT_OK,
+    EXIT_STORAGE,
+    EXIT_TERMINATED,
+)
 from .versions import VersionTracker
 
 log = logging.getLogger(__name__)
@@ -68,7 +74,7 @@ class Collector:
         self.session = session or requests.Session()
         self.guard = StorageGuard(settings.data_dir)
         self.stop_event = threading.Event()
-        self.stop_reason = "stopped_by_user"
+        self.stop_reason = "terminated"
         self.started_at = time.time()
 
         self.trips = VersionTracker()
@@ -95,6 +101,11 @@ class Collector:
 
     def run(self) -> int:
         self._acquire_lock()
+        self.settings.stop_request_path.unlink(missing_ok=True)
+        if time.time() >= self.settings.collect_until.timestamp():
+            # The LaunchAgent still starts the collector at every login after the last day.
+            log.info("Collection ended at %s, nothing to do", self.settings.collect_until)
+            return EXIT_OK
         self._recover_previous_run()
         log.info(
             "Collector started. pid=%s data=%s until=%s",
@@ -128,10 +139,17 @@ class Collector:
             self.stop_event.wait(max(0.5, min(self.next_poll.values()) - time.monotonic()))
 
         self._finish()
-        return EXIT_OK
+        return EXIT_TERMINATED if self.stop_reason == "terminated" else EXIT_OK
 
     def request_stop(self, signum: int, _frame) -> None:
-        self.stop_reason = "stopped_by_user"
+        # A shutdown can send the signal twice: from launchd and through the supervisor.
+        if self.stop_event.is_set():
+            return
+        self.stop_reason = (
+            "stopped_by_user"
+            if signum == signal.SIGINT
+            else classify_stop(read_json(self.settings.stop_request_path), time.time())
+        )
         self.stop_event.set()
 
     def _finish(self) -> None:
@@ -171,13 +189,23 @@ class Collector:
             str(self.settings.data_dir),
             boot_time(),
         )
-        for feed, health in self.health.items():
-            last_success = heartbeat.get("feeds", {}).get(feed, {}).get("last_success_at")
-            known = [t for t in (last_success, data_ended) if t]
-            if last_success and known:
-                health.last_success = min(known)
-                health.known_cause = reason
         log.info("Previous run ended with reason=%s", reason)
+        now = time.time()
+        thresholds = {feed: health.threshold_seconds for feed, health in self.health.items()}
+        rows = downtime_gaps(heartbeat, reason, data_ended, now, thresholds)
+        for feed, health in self.health.items():
+            health.last_success = heartbeat.get("feeds", {}).get(feed, {}).get("last_success_at")
+            logged_until = [row["gap_end"] for row in rows if row["feed"] == feed]
+            if logged_until:
+                health.accounted_until = max(logged_until)
+            elif health.last_success:
+                health.accounted_until = min(health.last_success, data_ended or now)
+                health.failed(reason)
+        # Save the rows now, so they survive even if this run ends before its first regular save.
+        if rows:
+            self._log_gaps(rows)
+            self.flush()
+        self._write_heartbeat("running")
 
     # Polling
 
@@ -215,13 +243,17 @@ class Collector:
         if collected:
             gap = self.health[feed].succeeded(time.time())
             if gap:
-                self.buffers["gaps"].append(gap)
-                log.warning(
-                    "Gap logged for %s: %ds, reason=%s",
-                    feed,
-                    gap["duration_seconds"],
-                    gap["reason"],
-                )
+                self._log_gaps([gap])
+
+    def _log_gaps(self, rows: list[dict]) -> None:
+        self.buffers["gaps"] += rows
+        for row in rows:
+            log.warning(
+                "Gap logged for %s: %ds, reason=%s",
+                row["feed"],
+                row["duration_seconds"],
+                row["reason"],
+            )
 
     def _fetch_and_store(self, feed: str) -> bool:
         """Return True if new data arrived, False if the feed was repeated or empty."""
@@ -313,6 +345,8 @@ class Collector:
             "feeds": {
                 feed: {
                     "last_success_at": health.last_success,
+                    "accounted_until": health.accounted_until,
+                    "open_reason": health.reason(),
                     "consecutive_failures": self.consecutive_failures[feed],
                 }
                 for feed, health in self.health.items()

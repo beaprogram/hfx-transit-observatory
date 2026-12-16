@@ -4,9 +4,12 @@
 
 set -u
 ROOT="${0:A:h:h}"
-LABEL="com.beaprogram.hfx-transit-collector"
+# The overrides allow a test job to run next to the real one.
+LABEL="${HFX_LAUNCHD_LABEL:-com.beaprogram.hfx-transit-collector}"
+AGENT="${HFX_AGENT_DIR:-$HOME/Library/LaunchAgents}/$LABEL.plist"
 DOMAIN="gui/$(id -u)"
-LOCK="${HFX_DATA_DIR:-$ROOT/data/raw}/state/collector.lock"
+STATE="${HFX_DATA_DIR:-$ROOT/data/raw}/state"
+LOCK="$STATE/collector.lock"
 PYTHON="$ROOT/.venv/bin/python"
 
 is_loaded() { launchctl print "$DOMAIN/$LABEL" > /dev/null 2>&1 }
@@ -20,21 +23,25 @@ collector_pid() {
     fi
 }
 
-# launchd refuses job files stored on a drive where macOS ignores file ownership, which is the
-# default for external drives. It reads the file only once, so a temporary copy is enough.
+# Leave a note that this stop comes from the user. Without it, the collector assumes that macOS is
+# shutting down or logging out.
+note_user_stop() {
+    mkdir -p "$STATE" && printf '{"at": %s}\n' "$(date +%s)" > "$STATE/stop_requested.json"
+}
+
+# Install the LaunchAgent and load it. The plist is the only project file outside the SSD. macOS
+# loads it at every login, so the collector survives a restart. `stop` removes it again.
 load_job() {
-    local folder python site_packages result
+    local python site_packages
     python="$("$PYTHON" -c 'import os, sys; print(os.path.realpath(sys.executable))')"
     site_packages="$("$PYTHON" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
-    folder="$(mktemp -d /tmp/hfx-transit-plist.XXXXXX)"
+    mkdir -p "${AGENT:h}" || return 1
     sed -e "s|__LABEL__|$LABEL|g" -e "s|__ROOT__|$ROOT|g" -e "s|__PYTHON__|$python|g" \
         -e "s|__SITE_PACKAGES__|$site_packages|g" \
-        "$ROOT/ops/collector.plist.template" > "$folder/$LABEL.plist"
-    chmod 644 "$folder/$LABEL.plist"
-    launchctl bootstrap "$DOMAIN" "$folder/$LABEL.plist"
-    result=$?
-    rm -r "$folder"
-    return $result
+        "$ROOT/ops/collector.plist.template" > "$AGENT" || return 1
+    chmod 644 "$AGENT"
+    plutil -lint -s "$AGENT" || return 1
+    launchctl bootstrap "$DOMAIN" "$AGENT"
 }
 
 require_env() {
@@ -63,7 +70,12 @@ case "${1:-}" in
         echo "Started. Check it with: make collector-status"
         ;;
     stop)
+        # Remove the plist first. Otherwise the next login would start the collector again.
+        if [[ -e "$AGENT" ]]; then
+            rm "$AGENT" || exit 1
+        fi
         if is_loaded; then
+            note_user_stop
             # bootout returns before the final save is done, so wait for the job to disappear.
             launchctl bootout "$DOMAIN/$LABEL"
             echo "Saving the last few minutes of data..."
@@ -75,7 +87,7 @@ case "${1:-}" in
                 echo "Still stopping. Check again with: make collector-status"
                 exit 1
             fi
-            echo "Stopped. It will stay off until you run: make collector-start"
+            echo "Stopped. It stays off, also after a restart, until you run: make collector-start"
         else
             echo "The launchd job is not loaded."
         fi
@@ -87,6 +99,11 @@ case "${1:-}" in
             echo "launchd      loaded, $launch_state"
         else
             echo "launchd      not loaded"
+        fi
+        if [[ -e "$AGENT" ]]; then
+            echo "Autostart    on, at login and when a drive is connected"
+        else
+            echo "Autostart    off"
         fi
         "$PYTHON" -m hfx_transit status
         ;;
@@ -113,6 +130,7 @@ case "${1:-}" in
         if [[ -z "$pid" ]]; then
             echo "No collector is running."
         else
+            note_user_stop
             kill -TERM "$pid"
             echo "Stop requested for pid $pid. The final save can take a few seconds."
         fi

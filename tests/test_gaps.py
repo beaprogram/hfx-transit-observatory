@@ -1,4 +1,10 @@
-from hfx_transit.gaps import FeedHealth, explain_restart
+from hfx_transit.gaps import (
+    FeedHealth,
+    classify_stop,
+    downtime_gaps,
+    explain_restart,
+    stop_reason,
+)
 
 
 def test_short_break_is_not_a_gap():
@@ -36,3 +42,37 @@ def test_restart_reasons():
     # A marker from an older run, or from another data folder, must be ignored.
     assert explain_restart(running, marker | {"at": 10}, "/data", 500)[0] == "unclean_exit"
     assert explain_restart(running, marker, "/other", 500)[0] == "unclean_exit"
+
+
+def test_only_a_recent_request_makes_it_a_user_stop():
+    assert classify_stop({"at": 1_000}, 1_002) == "stopped_by_user"
+    assert classify_stop({"at": 1_000}, 9_000) == "terminated"
+    assert classify_stop({}, 1_000) == "terminated"
+
+
+def test_boot_time_tells_a_shutdown_from_a_logout():
+    stopped = {"status": "stopped", "updated_at": 1_000, "stop_reason": "terminated"}
+    assert stop_reason(stopped, 2_000) == "system_shutdown"
+    assert stop_reason(stopped, 500) == "terminated"
+    assert stop_reason(stopped, None) == "terminated"
+    # A restart after a user stop does not change the reason.
+    assert stop_reason(stopped | {"stop_reason": "stopped_by_user"}, 2_000) == "stopped_by_user"
+    assert explain_restart(stopped, {}, "/data", 2_000) == ("system_shutdown", 1_000)
+
+
+def test_downtime_row_covers_stop_to_start():
+    heartbeat = {"feeds": {"trip_updates": {"last_success_at": 980}}}
+    (row,) = downtime_gaps(heartbeat, "system_shutdown", 1_000, 41_000, {"trip_updates": 90})
+    assert (row["gap_start"], row["gap_end"]) == (1_000, 41_000)
+    assert row["reason"] == "system_shutdown"
+    assert downtime_gaps(heartbeat, "stopped_by_user", 1_000, 1_060, {"trip_updates": 90}) == []
+
+
+def test_silence_before_the_stop_is_not_blamed_on_the_stop():
+    feeds = {"vehicle_positions": {"last_success_at": 1_000, "open_reason": "empty_feed"}}
+    before, down = downtime_gaps(
+        {"feeds": feeds}, "system_shutdown", 8_000, 41_000, {"vehicle_positions": 90}
+    )
+    columns = ("gap_start", "gap_end", "reason")
+    assert [before[name] for name in columns] == [1_000, 8_000, "empty_feed"]
+    assert [down[name] for name in columns] == [8_000, 41_000, "system_shutdown"]

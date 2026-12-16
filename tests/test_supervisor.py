@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from hfx_transit import guard, supervisor
-from hfx_transit.supervisor import EXIT_CRASHED, EXIT_OK, EXIT_STORAGE, supervise
+from hfx_transit.supervisor import EXIT_CRASHED, EXIT_OK, EXIT_STORAGE, EXIT_TERMINATED, supervise
 
 
 @pytest.fixture(autouse=True)
@@ -31,6 +31,13 @@ def marker_reason(settings) -> str:
 
 def test_clean_stop_leaves_no_marker(settings):
     assert supervise(settings, python("pass")) == EXIT_OK
+    assert not settings.exit_marker.exists()
+
+
+def test_stray_signal_asks_launchd_for_a_restart(settings):
+    """Zero would make launchd leave the collector off."""
+    assert supervise(settings, python(f"raise SystemExit({EXIT_TERMINATED})")) == EXIT_TERMINATED
+    assert EXIT_TERMINATED != EXIT_OK
     assert not settings.exit_marker.exists()
 
 

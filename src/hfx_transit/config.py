@@ -83,5 +83,10 @@ class Settings:
     def heartbeat_path(self) -> Path:
         return self.state_dir / "heartbeat.json"
 
+    @property
+    def stop_request_path(self) -> Path:
+        """Written by `make collector-stop`, so a user stop can be told apart from a shutdown."""
+        return self.state_dir / "stop_requested.json"
+
     def poll_interval(self, feed: str) -> int:
         return self.alerts_poll_seconds if feed == "alerts" else self.poll_seconds

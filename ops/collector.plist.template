@@ -21,7 +21,11 @@
         <string>__ROOT__/src:__SITE_PACKAGES__</string>
     </dict>
 
+    <!-- Start at login, and again whenever a drive is connected. Neither does anything while the
+         collector is already running. -->
     <key>RunAtLoad</key>
+    <true/>
+    <key>StartOnMount</key>
     <true/>
 
     <!-- Restart after a failure, at most once a minute. A clean stop or the end date exits with 0
