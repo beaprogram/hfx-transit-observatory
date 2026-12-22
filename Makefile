@@ -8,9 +8,15 @@ WAREHOUSE := $(CURDIR)/data/warehouse.duckdb
 SAMPLE_DB := $(CURDIR)/data/sample.duckdb
 DBT := DBT_PROFILES_DIR=$(CURDIR)/dbt dbt/.venv/bin/dbt
 
+# Jupyter and matplotlib keep their settings and caches here, not in the home folder.
+JUPYTER := JUPYTER_CONFIG_DIR=$(CURDIR)/.cache/jupyter/config \
+	JUPYTER_DATA_DIR=$(CURDIR)/.cache/jupyter/data JUPYTER_RUNTIME_DIR=$(CURDIR)/.cache/jupyter/runtime \
+	IPYTHONDIR=$(CURDIR)/.cache/ipython MPLCONFIGDIR=$(CURDIR)/.cache/matplotlib \
+	JUPYTER_PLATFORM_DIRS=1 notebooks/.venv/bin/jupyter
+
 .DEFAULT_GOAL := help
 .PHONY: help setup lint format test fetch-static load load-sample sample models models-sample \
-	build build-sample docs collector-start \
+	build build-sample docs notebook notebook-sample collector-start \
 	collector-stop collector-status collector-logs collector-nohup-start collector-nohup-stop
 
 help: ## List the available targets
@@ -19,6 +25,7 @@ help: ## List the available targets
 setup: ## Create both environments and install locked dependencies
 	uv sync
 	uv sync --project dbt
+	uv sync --project notebooks
 
 lint: ## Check code style
 	uv run ruff check .
@@ -52,6 +59,14 @@ build-sample: load-sample models-sample ## The same, with the committed sample
 
 docs: ## Write the model documentation to dbt/target/static_index.html
 	HFX_DB_PATH=$(WAREHOUSE) $(DBT) docs generate --static --project-dir dbt
+
+notebook: ## Run notebooks/analysis.ipynb on data/warehouse.duckdb and save its results
+	HFX_DB_PATH=$(WAREHOUSE) $(JUPYTER) nbconvert --to notebook --execute --inplace \
+		--ExecutePreprocessor.timeout=900 notebooks/analysis.ipynb
+
+notebook-sample: ## Check that the notebook runs on the sample (writes to .cache, not the notebook)
+	HFX_DB_PATH=$(SAMPLE_DB) $(JUPYTER) nbconvert --to notebook --execute \
+		--ExecutePreprocessor.timeout=900 --output-dir $(CURDIR)/.cache notebooks/analysis.ipynb
 
 sample: ## Rebuild data/sample from collected data (ARGS="--start 2026-12-16T06:00 --end ...")
 	uv run python -m hfx_transit sample $(ARGS)

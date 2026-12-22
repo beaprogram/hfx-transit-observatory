@@ -3,7 +3,7 @@
 A small slice of real data, so the project works without weeks of collection.
 
 - Routes: 1, 10A, 320, 4, 7A
-- Realtime data: 2026-12-15 22:16 to 2026-12-15 22:32, Halifax time
+- Realtime data: 2026-12-17 04:29 to 2026-12-18 01:26, Halifax time
 - `static/`: the published schedule, reduced to these routes
 - `realtime/`: trip updates, vehicle positions, service alerts and collector gaps
 

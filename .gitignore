@@ -19,6 +19,7 @@ dbt/target/
 dbt/logs/
 dbt/dbt_packages/
 dbt/.user.yml
+.cache/
 
 # Secrets and macOS files
 .env

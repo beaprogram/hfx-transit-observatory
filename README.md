@@ -40,11 +40,13 @@ make setup
 make build-sample
 ```
 
-This loads five routes and a short evening window, collected on December 15, 2026, into `data/sample.duckdb`. It then builds and tests every model.
+This loads five routes for the full service day of December 17, 2026 into `data/sample.duckdb`. It then builds and tests every model.
 
 **Use your own collected data:** `make build` does the same in `data/warehouse.duckdb`. It can be rerun at any time, also while the collector is running. Close other programs that have the database open first.
 
 **Model documentation:** `make docs` writes a single page to `dbt/target/static_index.html`.
+
+**Analysis:** `make notebook` reruns `notebooks/analysis.ipynb` on the warehouse and saves the results in it. Every number in its text is calculated when it runs. `make notebook-sample` checks that it also runs on the sample.
 
 Run `make help` for every target.
 
