@@ -47,7 +47,8 @@ unit_tests:
         rows: |
           select
               '2026-12-15'::date as service_date, '1' as route_id, trip_id, stop_position,
-              'observed' as event_status, delay as arrival_delay_seconds,
+              'observed' as event_status, null::varchar as missing_reason,
+              delay as arrival_delay_seconds,
               delay as departure_delay_seconds, delay between -60 and 180 as is_on_time_headline,
               delay between -60 and 300 as is_on_time_secondary, 'on_time' as punctuality
           from (values
@@ -60,3 +61,36 @@ unit_tests:
     expect:
       rows:
         - {route_id: "1", timepoint_events: 5, otp_headline: 0.6, otp_excluding_last_stop: 1.0, last_stop_arrivals: 3, last_stop_early_share: 0.6667}
+
+  - name: usable_hours_count_merged_gaps_once_and_split_them_by_hour
+    description: >
+      Collection runs from 10:00 to 13:30, so the hours 10, 11 and 12 count. Two overlapping trip
+      update gaps cover 10:30 to 11:15. A bus position gap does not count. At 12:00 one event is
+      observed, one was due in a gap and one had no bus.
+    model: agg_collection_hours
+    given:
+      - input: ref('int_service_dates')
+        rows:
+          - {service_date: 2026-12-17, collection_start_epoch: 1797516000, collection_end_epoch: 1797528600}
+      - input: ref('stg_collector_gaps')
+        rows:
+          - {feed: trip_updates, gap_start_epoch: 1797517800, gap_end_epoch: 1797520500, reason: ssd_disconnected}
+          - {feed: trip_updates, gap_start_epoch: 1797518700, gap_end_epoch: 1797519600, reason: dns_error}
+          - {feed: vehicle_positions, gap_start_epoch: 1797523200, gap_end_epoch: 1797526800, reason: empty_feed}
+      - input: ref('fct_stop_events')
+        format: sql
+        rows: |
+          select
+              '2026-12-17 12:20:00'::timestamp as scheduled_departure_at, status as event_status,
+              reason as missing_reason, on_time as is_on_time_headline, 'middle' as stop_position,
+              null::integer as arrival_delay_seconds, null::integer as departure_delay_seconds,
+              null::boolean as is_on_time_secondary, null::varchar as punctuality
+          from (values
+              ('observed', null, true), ('missing', 'collector_gap', null),
+              ('missing', 'no_bus_assigned', null)
+          ) as t (status, reason, on_time)
+    expect:
+      rows:
+        - {hour_of_day: 10, up_seconds: 1800, is_usable: false, main_gap_reason: ssd_disconnected, scheduled_stop_events: 0, data_coverage: null, data_coverage_excl_gaps: null, is_thin_sample: true}
+        - {hour_of_day: 11, up_seconds: 2700, is_usable: false, main_gap_reason: ssd_disconnected, scheduled_stop_events: 0, data_coverage: null, data_coverage_excl_gaps: null, is_thin_sample: true}
+        - {hour_of_day: 12, up_seconds: 3600, is_usable: true, main_gap_reason: null, scheduled_stop_events: 3, data_coverage: 0.3333, data_coverage_excl_gaps: 0.5, is_thin_sample: true}

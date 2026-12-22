@@ -28,8 +28,8 @@ def _int(name: str, default: int) -> int:
 
 
 def _end_at() -> datetime:
-    # Service on January 15 runs past midnight, so collection ends at 04:00 the next morning.
-    value = datetime.fromisoformat(os.environ.get("HFX_COLLECT_UNTIL", "2027-01-16T04:00:00"))
+    # Service on January 30 runs past midnight, so collection ends at 04:00 the next morning.
+    value = datetime.fromisoformat(os.environ.get("HFX_COLLECT_UNTIL", "2027-01-31T04:00:00"))
     return value if value.tzinfo else value.replace(tzinfo=LOCAL_TZ)
 
 

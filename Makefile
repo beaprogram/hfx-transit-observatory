@@ -16,7 +16,7 @@ JUPYTER := JUPYTER_CONFIG_DIR=$(CURDIR)/.cache/jupyter/config \
 
 .DEFAULT_GOAL := help
 .PHONY: help setup lint format test fetch-static load load-sample sample models models-sample \
-	build build-sample docs notebook notebook-sample collector-start \
+	build build-sample docs notebook notebook-sample readme-coverage collector-start \
 	collector-stop collector-status collector-logs collector-nohup-start collector-nohup-stop
 
 help: ## List the available targets
@@ -63,6 +63,9 @@ docs: ## Write the model documentation to dbt/target/static_index.html
 notebook: ## Run notebooks/analysis.ipynb on data/warehouse.duckdb and save its results
 	HFX_DB_PATH=$(WAREHOUSE) $(JUPYTER) nbconvert --to notebook --execute --inplace \
 		--ExecutePreprocessor.timeout=900 notebooks/analysis.ipynb
+
+readme-coverage: ## Update the usable hours tables in README.md from data/warehouse.duckdb
+	uv run python -m hfx_transit coverage-report
 
 notebook-sample: ## Check that the notebook runs on the sample (writes to .cache, not the notebook)
 	HFX_DB_PATH=$(SAMPLE_DB) $(JUPYTER) nbconvert --to notebook --execute \

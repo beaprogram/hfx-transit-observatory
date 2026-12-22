@@ -2,7 +2,7 @@
 
 **Measures how reliable Halifax Transit buses really are, and shows which routes, stops and hours need attention first.**
 
-> Status: data collection runs from December 15, 2026 to January 15, 2027. Findings and the dashboard link are added as each phase is finished. No results are quoted here until they come from the collected data.
+> Status: data collection runs from December 15, 2026 to January 30, 2027. Findings and the dashboard link are added as each phase is finished. No results are quoted here until they come from the collected data.
 
 ## How this compares with Halifax Transit's own reporting
 
@@ -25,6 +25,9 @@ The headline metric uses Halifax Transit's own definition. Terminals are timepoi
 | On-time performance (OTP) | On-time stop events divided by total observed stop events. |
 | Observed stop event | A bus was assigned, and the feed's last estimate for the stop was made no more than 60 seconds before departure, or after it. Delays of more than 10 minutes early or 2 hours late are treated as bad data and counted separately. |
 | Data coverage | Observed stop events divided by scheduled stop events. Collector gaps are logged with a reason, so missing data can be explained. |
+| Coverage without gaps | The same, leaving out stop events that were due while the collector was down. It shows how complete the data is for the time the collector was running. |
+| Usable hour | A clock hour in which the collector was up for at least 90% of the time. |
+| Thin sample | A route or hour with fewer than 200 observed timepoint arrivals. Its results are shown, but flagged, because they can change a lot with more data. |
 | Headway adherence | Share of actual gaps between buses that are within 50% of the scheduled gap, on routes scheduled every 15 minutes or better. |
 
 Thresholds are set in `dbt/dbt_project.yml`. Cancelled trips are reported separately and do not count in OTP. The two ferry routes are excluded. Trips that run past midnight stay on the service date they started on.
@@ -46,13 +49,13 @@ This loads five routes for the full service day of December 17, 2026 into `data/
 
 **Model documentation:** `make docs` writes a single page to `dbt/target/static_index.html`.
 
-**Analysis:** `make notebook` reruns `notebooks/analysis.ipynb` on the warehouse and saves the results in it. Every number in its text is calculated when it runs. `make notebook-sample` checks that it also runs on the sample.
+**Analysis:** `make notebook` reruns `notebooks/analysis.ipynb` on the warehouse and saves the results in it. Every number in its text is calculated when it runs. `make notebook-sample` checks that it also runs on the sample. `make readme-coverage` updates the usable hours tables below.
 
 Run `make help` for every target.
 
 ### Collecting realtime data
 
-The collector polls trip updates and vehicle positions every 30 seconds and service alerts every 2 minutes. It stores only what changed, in Parquet files partitioned by date. It stops by itself at 04:00 on January 16, 2027, after the last January 15 trips have finished.
+The collector polls trip updates and vehicle positions every 30 seconds and service alerts every 2 minutes. It stores only what changed, in Parquet files partitioned by date. It stops by itself at 04:00 on January 31, 2027, after the last January 30 trips have finished.
 
 | Task | Command |
 |---|---|
@@ -84,7 +87,7 @@ nohup .venv/bin/python -m hfx_transit collect > /dev/null 2>> logs/collector.std
 
 Then run `make collector-status`. It should say `loaded, running`, `Autostart on` and `RUNNING`.
 
-`make collector-start` installs one small file outside the project, `~/Library/LaunchAgents/com.beaprogram.hfx-transit-collector.plist`. It starts the collector at login and whenever a drive is connected. Code, data and logs stay on the SSD. `make collector-stop` removes the file, so a stopped collector stays off, also after a restart. Run it once after January 16 to clean up.
+`make collector-start` installs one small file outside the project, `~/Library/LaunchAgents/com.beaprogram.hfx-transit-collector.plist`. It starts the collector at login and whenever a drive is connected. Code, data and logs stay on the SSD. `make collector-stop` removes the file, so a stopped collector stays off, also after a restart. Run it once after January 31 to clean up.
 
 If the SSD disappears during a run, the collector exits without leaving partial files. The log is on the missing drive, so the reason goes to the macOS system log and to a small marker file, `/tmp/hfx-transit-collector-exit.json`. The next start uses that marker to explain the gap. Up to 5 minutes of unsaved data can be lost.
 
@@ -104,6 +107,62 @@ Every break longer than 90 seconds (6 minutes for alerts) is a row in `raw.colle
 | `feed_not_updating`, `empty_feed`, `empty_response`, `invalid_feed` | The feed was reachable but had no usable new data. `empty_feed` is normal for bus positions at night. |
 | `collector_crashed`, `unclean_exit`, `collector_stalled`, `processing_error` | Collector problem, see the log |
 
+## Collection architecture
+
+The collector runs on the author's laptop, so coverage follows the times the laptop was at home, and buses due during a collector gap are left out so the gaps do not bias on-time results.
+
+### Usable hours
+
+Every result is calculated only from the time the collector was running. This table shows which hours of the day that time covers, so it is clear which hours the results speak for.
+
+<!-- usable-hours:start -->
+_Data up to December 21, 2026, 22:47, updated with `make readme-coverage`. An hour is usable when the collector was up for at least 90% of it. Hours with fewer than 200 timepoint arrivals are marked thin: results for them are shown, but are uncertain._
+
+**63 of 145 collected hours were usable (43.4%).** Raw coverage is 39.1% of scheduled stop events. Without the ones due during a collector gap, it is 91.3%.
+
+| Hour | Usable days | On weekdays | On weekend days | Coverage | Without gaps | Timepoint arrivals |
+|---|---|---|---|---|---|---|
+| 00:00 | 2 of 6 | 50% | 0% | 34.7% | 93.2% | 627 |
+| 01:00 | 2 of 6 | 50% | 0% | 41.1% | 97.3% | 121 (thin) |
+| 02:00 | 3 of 6 | 75% | 0% | 25.0% | 100.0% | 2 (thin) |
+| 03:00 | 6 of 6 | 100% | 100% | n/a | n/a | 0 (thin) |
+| 04:00 | 5 of 6 | 75% | 100% | 42.9% | 50.0% | 6 (thin) |
+| 05:00 | 5 of 6 | 75% | 100% | 70.7% | 91.9% | 626 |
+| 06:00 | 4 of 6 | 75% | 50% | 67.5% | 91.9% | 3,434 |
+| 07:00 | 4 of 6 | 75% | 50% | 59.6% | 91.6% | 4,157 |
+| 08:00 | 2 of 6 | 50% | 0% | 37.3% | 93.8% | 2,557 |
+| 09:00 | 2 of 6 | 50% | 0% | 34.5% | 91.9% | 1,901 |
+| 10:00 | 2 of 6 | 50% | 0% | 33.1% | 92.2% | 1,576 |
+| 11:00 | 2 of 6 | 50% | 0% | 33.6% | 94.7% | 1,560 |
+| 12:00 | 2 of 6 | 50% | 0% | 36.6% | 93.4% | 1,681 |
+| 13:00 | 2 of 6 | 50% | 0% | 42.6% | 93.7% | 2,000 |
+| 14:00 | 3 of 6 | 75% | 0% | 47.6% | 93.2% | 2,329 |
+| 15:00 | 2 of 6 | 50% | 0% | 46.6% | 92.9% | 2,774 |
+| 16:00 | 3 of 6 | 75% | 0% | 52.9% | 89.8% | 3,759 |
+| 17:00 | 1 of 6 | 25% | 0% | 17.9% | 84.8% | 1,345 |
+| 18:00 | 1 of 6 | 25% | 0% | 16.0% | 80.2% | 1,047 |
+| 19:00 | 1 of 6 | 25% | 0% | 17.0% | 83.3% | 750 |
+| 20:00 | 2 of 6 | 50% | 0% | 27.4% | 86.4% | 1,095 |
+| 21:00 | 3 of 6 | 75% | 0% | 48.1% | 91.9% | 1,844 |
+| 22:00 | 2 of 7 | 40% | 0% | 47.8% | 92.7% | 1,789 |
+| 23:00 | 2 of 6 | 50% | 0% | 32.7% | 93.3% | 906 |
+
+<details>
+<summary>Usable hours per day</summary>
+
+| Date | Day | Collector up | Usable hours | Coverage | Without gaps |
+|---|---|---|---|---|---|
+| Dec 15 | Tuesday | 1.7 of 1.7 h | 1 | 85.7% | 93.7% |
+| Dec 16 | Wednesday | 5.7 of 24.0 h | 5 | 11.6% | 88.4% |
+| Dec 17 | Thursday | 21.4 of 24.0 h | 21 | 88.5% | 90.4% |
+| Dec 18 | Friday | 18.0 of 24.0 h | 18 | 57.2% | 93.5% |
+| Dec 19 | Saturday | 3.8 of 24.0 h | 3 | 1.7% | 92.6% |
+| Dec 20 | Sunday | 5.4 of 24.0 h | 5 | 7.4% | 91.8% |
+| Dec 21 | Monday | 12.2 of 22.8 h | 10 | 41.3% | 90.8% |
+
+</details>
+<!-- usable-hours:end -->
+
 ## Data model
 
 `make load` creates the raw tables, and dbt turns them into tested models.
@@ -115,6 +174,8 @@ Every break longer than 90 seconds (6 minutes for alerts) is a row in `raw.colle
 | `agg_route_hour` | Route, hour, and weekday or weekend |
 | `agg_route_headway` | Route and service date, for buses due every 15 minutes or less |
 | `agg_stop_reliability` | Stop, ranked by typical delay and by how much it varies |
+| `agg_collection_hours` | Local clock hour, with how long the collector was up and the coverage of buses due in it |
+| `agg_usable_hours_by_day`, `agg_usable_hours_by_hour_of_day` | Calendar date, and hour of the day |
 | `dim_dates`, `dim_routes`, `dim_stops` | Service date, route, stop |
 
 The fact table starts from the schedule, so missing data stays visible. `dim_dates.is_complete_day` marks the days that can be compared with each other.
@@ -131,7 +192,7 @@ Four properties of the feed would give wrong results if they were ignored:
 ## Data limitations
 
 - Observed times are the realtime feed's own estimates, not a separate measurement from each bus.
-- Coverage is below 100%. Network outages, feed outages and collector restarts all create gaps.
+- Coverage is below 100%. The collector only runs while the laptop is at home, and network outages, feed outages and restarts also create gaps. Hours of the day that were rarely collected are less well represented, see Usable hours.
 - Buses due during a collector gap are never counted, even if they were seen afterwards. Only the late ones would be seen, which would bias the result.
 - Some buses appear to be assigned to the wrong trip. In the first test, one bus ran two trips almost exactly one hour before their scheduled time.
 - The feed almost always gives the same time for arrival and departure, so time spent waiting at a stop is not visible.

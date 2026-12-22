@@ -149,6 +149,13 @@ models:
           - not_null
           - between_values:
               arguments: {min_value: 0, max_value: 1}
+      - name: data_coverage_excl_gaps
+        description: >
+          Data coverage without the stop events that were due during a collector gap, from 0 to 1.
+          It shows how complete the data is for the time the collector was running.
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
 
   - name: agg_route_hour
     description: Reliability per route, hour of day and weekday or weekend.
@@ -173,5 +180,63 @@ models:
       - name: headway_adherence
         data_tests:
           - not_null
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: agg_collection_hours
+    description: >
+      One row per local clock hour since collection started, with how long the collector was up
+      and how many of the stop events scheduled in that hour were observed. The collector runs on
+      a laptop, so this shows which hours the results can speak for. The last 30 minutes before the
+      newest data are left out, as in the fact table.
+    columns:
+      - name: hour_start_at
+        description: Start of the clock hour, Halifax local time.
+        data_tests: [not_null, unique]
+      - name: up_seconds
+        description: Seconds of the hour the collector was up, inside the collection window.
+        data_tests:
+          - not_null
+          - between_values:
+              arguments: {min_value: 0, max_value: 3600}
+      - name: up_share
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: is_usable
+        description: The collector was up for at least 90% of the hour.
+        data_tests: [not_null]
+      - name: data_coverage
+        description: Observed divided by scheduled stop events. Null when no bus was scheduled.
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: data_coverage_excl_gaps
+        description: The same, leaving out stop events due during a collector gap.
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: is_thin_sample
+        description: Fewer than 200 timepoint arrivals were observed in the hour.
+
+  - name: agg_usable_hours_by_day
+    description: Usable hours and coverage, both raw and without collector gaps, per calendar date.
+    columns:
+      - name: local_date
+        data_tests: [not_null, unique]
+      - name: usable_hours
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 25}
+
+  - name: agg_usable_hours_by_hour_of_day
+    description: >
+      For each clock hour, the share of days it was usable, on weekdays and on weekends, and its
+      coverage. Hours with fewer than 200 timepoint arrivals in total are flagged as thin.
+    columns:
+      - name: hour_of_day
+        data_tests: [not_null, unique]
+      - name: usable_share
+        data_tests:
           - between_values:
               arguments: {min_value: 0, max_value: 1}

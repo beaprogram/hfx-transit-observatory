@@ -68,6 +68,15 @@ def _load(settings: Settings, _args: argparse.Namespace) -> int:
     return 0
 
 
+def _coverage_report(settings: Settings, _args: argparse.Namespace) -> int:
+    from .config import PROJECT_ROOT
+    from .coverage_report import update_readme
+
+    update_readme(PROJECT_ROOT / "README.md", settings.db_path)
+    print(f"Updated the usable hours tables in README.md from {settings.db_path}")
+    return 0
+
+
 def _sample(settings: Settings, args: argparse.Namespace) -> int:
     from .sample import build_sample
 
@@ -91,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
         run=_fetch_static
     )
     commands.add_parser("load", help="load collected files into DuckDB").set_defaults(run=_load)
+    commands.add_parser(
+        "coverage-report", help="write the usable hours tables into README.md"
+    ).set_defaults(run=_coverage_report)
     sample = commands.add_parser("sample", help="rebuild data/sample from collected data")
     sample.add_argument("--routes", nargs="+", default=["1", "4", "7A", "10A", "320"])
     sample.add_argument("--start", help="local time, for example 2026-12-16T06:00")

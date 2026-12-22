@@ -35,6 +35,11 @@ vars:
 
   # A stop or route needs this many observations before it is ranked.
   min_events_for_ranking: 30
+  # A route or hour with fewer timepoint arrivals than this is still reported, but flagged as a
+  # thin sample.
+  min_sample_events: 200
+  # A clock hour is usable if the collector was up for at least this share of it.
+  min_usable_up_share: 0.9
   # A service day is complete if the collector missed at most this share of it.
   max_gap_share: 0.02
 
