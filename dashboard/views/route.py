@@ -5,8 +5,8 @@ import streamlit as st
 from common import (
     BLUE,
     DAY_TYPE_COLORS,
-    MIN_SAMPLE,
     current_dataset,
+    limits,
     minutes,
     pct,
     query,
@@ -16,6 +16,9 @@ from common import (
 )
 
 dataset = current_dataset()
+SETTINGS = limits(dataset)
+MIN_ROUTE = int(SETTINGS.min_timepoint_arrivals)
+MIN_STOP = int(SETTINGS.min_stop_departures)
 routes = query(
     dataset,
     """
@@ -48,7 +51,7 @@ sql_route = route_id.replace("'", "''")
 if route.is_thin_sample:
     st.warning(
         f"Not enough data yet: {int(route.timepoint_events)} timepoint arrivals, fewer than "
-        f"{MIN_SAMPLE}. This route is not ranked, and its numbers can still change a lot."
+        f"{MIN_ROUTE}. This route is not ranked, and its numbers can still change a lot."
     )
 
 tiles = st.columns(4)
@@ -121,7 +124,7 @@ with left:
     fig.update_yaxes(range=[0, 1], tickformat=".0%")
     fig.update_xaxes(type="date", tickformat="%b %d", dtick=86_400_000)
     show(style(fig, height=320))
-    st.caption(f"Hollow points rest on fewer than {MIN_SAMPLE} timepoint arrivals (thin sample).")
+    st.caption(f"Hollow points rest on fewer than {MIN_ROUTE} timepoint arrivals (thin sample).")
 
 with right:
     st.subheader("By hour")
@@ -200,7 +203,7 @@ if len(directions):
     fig.update_yaxes(title={"text": "Median delay (min)"})
     show(style(fig, height=340))
     st.caption(
-        f"Hollow points have fewer than {MIN_SAMPLE} observed departures. The last stop is left "
+        f"Hollow points have fewer than {MIN_STOP} observed departures. The last stop is left "
         "out, because the time recorded there is not reliable."
     )
 
@@ -217,6 +220,10 @@ if len(directions):
         """,
     )
     st.markdown("**Segments that add the most delay in this direction**")
+    st.caption(
+        f"A segment needs {int(SETTINGS.min_segment_trips)} observed trips, on a route with "
+        "enough data, to count as enough data. Trips is the number behind each segment."
+    )
     st.dataframe(
         segments.assign(sample=segments.is_thin_sample.map({True: "thin", False: "enough data"})),
         hide_index=True,

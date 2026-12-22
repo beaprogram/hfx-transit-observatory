@@ -39,5 +39,5 @@
 
 {# True when a result rests on too few timepoint arrivals. Such results are shown, but flagged. #}
 {% macro is_thin_sample() -%}
-    (count(is_on_time_headline) < {{ var('min_sample_events') }})
+    (count(is_on_time_headline) < {{ var('min_timepoint_arrivals') }})
 {%- endmacro %}

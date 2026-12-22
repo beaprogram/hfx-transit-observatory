@@ -68,12 +68,22 @@ def _load(settings: Settings, _args: argparse.Namespace) -> int:
     return 0
 
 
-def _coverage_report(settings: Settings, _args: argparse.Namespace) -> int:
+def _report(settings: Settings, _args: argparse.Namespace) -> int:
     from .config import PROJECT_ROOT
-    from .coverage_report import update_readme
+    from .report import write_report
 
-    update_readme(PROJECT_ROOT / "README.md", settings.db_path)
-    print(f"Updated the usable hours tables in README.md from {settings.db_path}")
+    write_report(settings.db_path, PROJECT_ROOT / "README.md", PROJECT_ROOT / "docs" / "memo.md")
+    print(f"Updated README.md and docs/memo.md from {settings.db_path}")
+    return 0
+
+
+def _limits_report(settings: Settings, _args: argparse.Namespace) -> int:
+    import duckdb
+
+    from .report import limits_report
+
+    with duckdb.connect(str(settings.db_path), read_only=True) as con:
+        print(limits_report(con))
     return 0
 
 
@@ -114,8 +124,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     commands.add_parser("load", help="load collected files into DuckDB").set_defaults(run=_load)
     commands.add_parser(
-        "coverage-report", help="write the usable hours tables into README.md"
-    ).set_defaults(run=_coverage_report)
+        "report", help="write the findings into README.md and docs/memo.md"
+    ).set_defaults(run=_report)
+    commands.add_parser(
+        "limits-report", help="show how many routes, stops and segments each limit ranks"
+    ).set_defaults(run=_limits_report)
     export = commands.add_parser("export", help="write the dbt marts to CSV for Power BI")
     export.add_argument("--out", help="folder for the CSV files, default exports/latest")
     export.set_defaults(run=_export)

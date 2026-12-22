@@ -19,7 +19,7 @@ STREAMLIT := HOME=$(CURDIR)/.cache/streamlit-home dashboard/.venv/bin/streamlit
 
 .DEFAULT_GOAL := help
 .PHONY: help setup lint format test fetch-static load load-sample sample models models-sample \
-	build build-sample docs notebook notebook-sample readme-coverage exports exports-sample \
+	build build-sample docs notebook notebook-sample report limits-report refresh exports exports-sample \
 	dashboard dashboard-test dashboard-requirements collector-start \
 	collector-stop collector-status collector-logs collector-nohup-start collector-nohup-stop
 
@@ -85,8 +85,13 @@ dashboard-requirements: ## Write dashboard/requirements.txt for Streamlit Commun
 	uv export --project dashboard --no-dev --no-hashes --no-header --frozen \
 		--output-file dashboard/requirements.txt
 
-readme-coverage: ## Update the usable hours tables in README.md from data/warehouse.duckdb
-	uv run python -m hfx_transit coverage-report
+report: ## Write the findings, status and usable hours into README.md and docs/memo.md
+	uv run python -m hfx_transit report
+
+limits-report: ## Show how many routes, stops and segments the limits in dbt_project.yml rank
+	uv run python -m hfx_transit limits-report
+
+refresh: build exports notebook report ## After new data: rebuild, export, rerun the notebook, rewrite the docs
 
 notebook-sample: ## Check that the notebook runs on the sample (writes to .cache, not the notebook)
 	HFX_DB_PATH=$(SAMPLE_DB) $(JUPYTER) nbconvert --to notebook --execute \

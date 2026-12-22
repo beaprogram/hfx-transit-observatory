@@ -144,4 +144,4 @@ hour_start_at,local_date,hour_of_day,day_name,day_type,service_period,collected_
 2026-12-21 20:00:00,2026-12-21,20,Monday,weekday,holiday,3600,3420,180,0.05,false,ssd_disconnected,5888,5734,139,0.0236,0.9026,5,0.6,true
 2026-12-21 21:00:00,2026-12-21,21,Monday,weekday,holiday,3600,0,3600,1.0,true,,5628,0,5267,0.9359,0.9359,629,0.6789,false
 2026-12-21 22:00:00,2026-12-21,22,Monday,weekday,holiday,3600,0,3600,1.0,true,,4954,0,4617,0.932,0.932,548,0.6825,false
-2026-12-21 23:00:00,2026-12-21,23,Monday,weekday,holiday,170,0,170,0.0472,false,,234,0,217,0.9274,0.9274,29,0.7241,true
+2026-12-21 23:00:00,2026-12-21,23,Monday,weekday,holiday,1671,0,1671,0.4642,false,,2094,0,1964,0.9379,0.9379,243,0.7078,false

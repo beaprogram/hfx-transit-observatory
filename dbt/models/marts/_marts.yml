@@ -258,7 +258,7 @@ models:
           - between_values:
               arguments: {min_value: 0, max_value: 1}
       - name: is_thin_sample
-        description: Fewer than 200 timepoint arrivals. Shown, but not ranked.
+        description: Fewer than 200 timepoint arrivals (min_timepoint_arrivals). Shown, but not ranked.
         data_tests: [not_null]
       - name: late_minutes
         description: Minutes behind schedule, summed over every observed stop. Early buses count as zero.
@@ -279,8 +279,9 @@ models:
   - name: agg_segment_reliability
     description: >
       Delay added between two consecutive scheduled stops, per route, direction and stop pair. The
-      stretch into each trip's last stop is left out. Ranked only with at least 200 observed trips
-      on a route with enough data.
+      stretch into each trip's last stop is left out. Ranked only with at least 50 observed trips
+      (min_segment_trips) on a route with enough data, and the overall ranking takes at most 3
+      segments from each route (max_segments_per_route). All segments stay in the table.
     data_tests:
       - unique_combination:
           arguments: {columns: [route_id, direction_id, from_stop_id, to_stop_id]}
@@ -288,8 +289,15 @@ models:
       - name: median_added_seconds
         description: Median of the delay at the second stop minus the delay at the first.
         data_tests: [not_null]
+      - name: observed_trips
+        description: Trips observed at both stops.
+        data_tests: [not_null]
+      - name: route_segment_rank
+        description: Rank within the route, 1 adds the most delay. Null for thin samples.
       - name: delay_rank
-        description: 1 adds the most delay. Null for thin samples.
+        description: >
+          Overall rank, 1 adds the most delay, using only each route's top segments. Null for thin
+          samples and for segments past a route's cap.
         data_tests: [unique]
 
   - name: agg_route_stop_reliability
@@ -335,3 +343,17 @@ models:
                   - feed
                   - collector
                   - other
+
+  - name: dim_settings
+    description: >
+      One row with the limits from dbt_project.yml, the end of collection and the newest data, so
+      the notebook, the dashboard and the report never keep their own copy.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [min_timepoint_arrivals]}
+    columns:
+      - name: is_preliminary
+        description: The models were built before collection ended, so every result is preliminary.
+        data_tests: [not_null]
+      - name: data_until_at
+        description: End of the newest data used, Halifax local time.

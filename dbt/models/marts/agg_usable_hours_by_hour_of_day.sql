@@ -17,6 +17,6 @@ select
         4
     ) as data_coverage_excl_gaps,
     sum(timepoint_events) as timepoint_events,
-    sum(timepoint_events) < {{ var('min_sample_events') }} as is_thin_sample
+    sum(timepoint_events) < {{ var('min_timepoint_arrivals') }} as is_thin_sample
 from {{ ref('agg_collection_hours') }}
 group by hour_of_day

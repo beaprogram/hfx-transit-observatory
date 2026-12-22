@@ -33,12 +33,23 @@ vars:
   frequent_headway_seconds: 900
   headway_tolerance: 0.5
 
-  # Enough data: a route or hour needs this many timepoint arrivals, a stop this many observed
-  # departures and a segment this many observed trips. Results with less are still shown, but
-  # flagged as thin samples and never ranked.
-  min_sample_events: 200
+  # Limits: how much data a result needs before it is ranked. Results with less are still shown,
+  # but flagged as thin samples and never ranked. This is the only place they are set: dbt copies
+  # them to marts.dim_settings, which the notebook, the dashboard and the report read.
+  # Re-check them after collection ends: `make limits-report` shows what each one lets through.
+  # Routes (and hours and days, as a thin-sample flag): timepoint arrivals.
+  min_timepoint_arrivals: 200
+  # Stops: observed departures.
+  min_stop_departures: 200
+  # Segments between two consecutive stops: observed trips, on a route with enough data.
+  min_segment_trips: 50
+  # The segment ranking takes at most this many segments from one route.
+  max_segments_per_route: 3
   # A clock hour is usable if the collector was up for at least this share of it.
   min_usable_up_share: 0.9
+  # The collector stops here (HFX_COLLECT_UNTIL in src/hfx_transit/config.py). Results built
+  # before then are marked as preliminary.
+  collection_end: "2027-01-31T04:00:00"
   # A service day is complete if the collector missed at most this share of it.
   max_gap_share: 0.02
 

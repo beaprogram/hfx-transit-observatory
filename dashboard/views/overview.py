@@ -5,9 +5,9 @@ import plotly.graph_objects as go
 import streamlit as st
 from common import (
     HALIFAX_TARGET,
-    MIN_SAMPLE,
     SEQUENTIAL,
     current_dataset,
+    limits,
     minutes,
     pct,
     query,
@@ -17,6 +17,7 @@ from common import (
 )
 
 dataset = current_dataset()
+MIN_ROUTE = int(limits(dataset).min_timepoint_arrivals)
 summary = query(dataset, "select * from agg_system_summary").iloc[0]
 routes = query(
     dataset,
@@ -66,7 +67,7 @@ tiles[2].metric(
     delta_color="off",
     delta_arrow="off",
     help=(f"{worst.route_label}. " if worst is not None else "")
-    + f"Lowest on-time performance among routes with at least {MIN_SAMPLE} timepoint arrivals.",
+    + f"Lowest on-time performance among routes with at least {MIN_ROUTE} timepoint arrivals.",
     border=True,
 )
 tiles[3].metric(
@@ -98,7 +99,7 @@ st.subheader("Route leaderboard")
 if len(ranked):
     top10 = ranked.head(10)
     st.markdown(
-        f"Routes with at least {MIN_SAMPLE} timepoint arrivals, lowest on-time performance first. "
+        f"Routes with at least {MIN_ROUTE} timepoint arrivals, lowest on-time performance first. "
         f"The 10 least reliable cause **{pct(top10.lateness_share.sum())} of all lateness** "
         f"while handling {pct(top10.event_share.sum())} of observed stop events."
     )
@@ -139,12 +140,12 @@ if len(ranked):
         height=388,
     )
 else:
-    st.info(f"No route has {MIN_SAMPLE} timepoint arrivals yet, so there is no ranking.")
+    st.info(f"No route has {MIN_ROUTE} timepoint arrivals yet, so there is no ranking.")
 
 if len(not_enough):
     with st.expander(f"Not enough data yet: {len(not_enough)} routes, not ranked"):
         st.caption(
-            f"Fewer than {MIN_SAMPLE} timepoint arrivals, so these values can still change a lot."
+            f"Fewer than {MIN_ROUTE} timepoint arrivals, so these values can still change a lot."
         )
         st.dataframe(
             not_enough,
@@ -215,7 +216,7 @@ if len(cells):
     show(style(fig, height=100 + 22 * len(order)))
     st.caption(
         "Worst route at the top. Hours are scheduled departure times. Each cell rests on fewer "
-        f"data than a whole route, and cells with fewer than {MIN_SAMPLE} timepoint arrivals are "
+        f"data than a whole route, and cells with fewer than {MIN_ROUTE} timepoint arrivals are "
         "marked as thin samples when you point at them. Empty cells had no observed timepoint "
         "arrivals."
     )

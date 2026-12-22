@@ -5,4 +5,4 @@ local_date,day_name,day_type,service_period,hours_in_window,hours_up,usable_hour
 2026-12-18,Friday,weekday,normal,24.0,18.0,18,149085,57767,85333,0.5724,0.9345,10528
 2026-12-19,Saturday,weekend,normal,24.0,3.8,3,104130,102207,1780,0.0171,0.9256,206
 2026-12-20,Sunday,weekend,holiday,24.0,5.4,5,86937,79936,6424,0.0739,0.9176,747
-2026-12-21,Monday,weekday,holiday,23.0,12.4,11,143567,77636,59883,0.4171,0.9083,7458
+2026-12-21,Monday,weekday,holiday,23.5,12.8,11,145427,77636,61630,0.4238,0.9091,7672

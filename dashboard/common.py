@@ -30,7 +30,6 @@ DISCLAIMER = (
 )
 
 HALIFAX_TARGET = 0.85  # conventional bus, 2025/26 Q1 performance report
-MIN_SAMPLE = 200  # min_sample_events in dbt/dbt_project.yml
 
 # Colors from the validated default palette of the data visualization guide. Weekday and weekend
 # are categorical slots 1 and 2. Magnitudes use one blue ramp. Delay uses a blue (early) to red
@@ -83,6 +82,25 @@ def _connection(dataset: str) -> duckdb.DuckDBPyConnection:
 def query(dataset: str, sql: str) -> pd.DataFrame:
     """Run SQL on the exported marts of one dataset. Results are cached per dataset and query."""
     return _connection(dataset).cursor().sql(sql).df()
+
+
+def limits(dataset: str) -> pd.Series:
+    """The limits and collection dates from marts.dim_settings (set in dbt/dbt_project.yml)."""
+    return query(dataset, "select * from dim_settings").iloc[0]
+
+
+def preliminary_banner(dataset: str) -> None:
+    """Say clearly, on every page, when the numbers come from a collection still under way."""
+    settings = limits(dataset)
+    until = pd.Timestamp(settings.data_until_at)
+    last_day = pd.Timestamp(settings.collection_end_at) - pd.Timedelta(hours=6)
+    if bool(settings.is_preliminary):
+        st.info(
+            f"**Preliminary.** Data up to {until:%B} {until.day}, {until:%Y, %H:%M}. Collection "
+            f"runs until the end of service on {last_day:%B} {last_day.day}, {last_day.year}, "
+            "and every number here will be recalculated then.",
+            icon=":material/hourglass_top:",
+        )
 
 
 def pct(value: float | None, digits: int = 1) -> str:

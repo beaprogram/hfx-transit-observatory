@@ -3,7 +3,16 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from hfx_transit.coverage_report import END, START, update_readme
+from hfx_transit.coverage_report import render
+from hfx_transit.report import replace_block
+
+START, END = "<!-- usable-hours:start -->", "<!-- usable-hours:end -->"
+
+
+def update_readme(readme: Path, db: Path) -> None:
+    with duckdb.connect(str(db), read_only=True) as con:
+        con.sql("set TimeZone = 'America/Halifax'")
+        readme.write_text(replace_block(readme.read_text(), "usable-hours", render(con)))
 
 
 def _warehouse(path: Path) -> None:

@@ -118,3 +118,38 @@ unit_tests:
       rows:
         - {route_id: A, timepoint_events: 200, is_thin_sample: false, otp_rank: 1, late_minutes: 200.0, lateness_share: 0.0913}
         - {route_id: B, timepoint_events: 199, is_thin_sample: true, otp_rank: null, late_minutes: 1990.0, lateness_share: 0.9087}
+
+  - name: segment_ranking_takes_at_most_three_segments_per_route
+    description: >
+      Route A has four segments with 50 trips each, adding 100, 90, 80 and 70 seconds. Route B has
+      one adding 75 seconds with 50 trips, and one adding 200 seconds with only 49 trips. The
+      ranking takes three segments from A, so B's first segment is fourth and A's fourth is not
+      ranked. B's second segment has too few trips to be ranked at all.
+    model: agg_segment_reliability
+    given:
+      - input: ref('fct_stop_events')
+        format: sql
+        rows: |
+          select
+              stops.route_id, 0 as direction_id, stops.route_id || '-' || trips.trip::varchar as trip_id,
+              '2026-12-17'::date as service_date, stops.stop as stop_sequence,
+              stops.route_id || stops.stop::varchar as stop_id, 'middle' as stop_position,
+              stops.delay as departure_delay_seconds
+          from (values
+              ('A', 1, 0), ('A', 2, 100), ('A', 3, 190), ('A', 4, 270), ('A', 5, 340),
+              ('B', 1, 0), ('B', 2, 75), ('B', 3, 275)
+          ) as stops (route_id, stop, delay)
+          cross join range(50) as trips (trip)
+          where not (stops.route_id = 'B' and stops.stop = 3 and trips.trip = 0)
+      - input: ref('agg_route_reliability')
+        rows:
+          - {route_id: A, is_thin_sample: false}
+          - {route_id: B, is_thin_sample: false}
+    expect:
+      rows:
+        - {from_stop_id: A1, to_stop_id: A2, observed_trips: 50, is_thin_sample: false, route_segment_rank: 1, delay_rank: 1}
+        - {from_stop_id: A2, to_stop_id: A3, observed_trips: 50, is_thin_sample: false, route_segment_rank: 2, delay_rank: 2}
+        - {from_stop_id: A3, to_stop_id: A4, observed_trips: 50, is_thin_sample: false, route_segment_rank: 3, delay_rank: 3}
+        - {from_stop_id: A4, to_stop_id: A5, observed_trips: 50, is_thin_sample: false, route_segment_rank: 4, delay_rank: null}
+        - {from_stop_id: B1, to_stop_id: B2, observed_trips: 50, is_thin_sample: false, route_segment_rank: 1, delay_rank: 4}
+        - {from_stop_id: B2, to_stop_id: B3, observed_trips: 49, is_thin_sample: true, route_segment_rank: null, delay_rank: null}

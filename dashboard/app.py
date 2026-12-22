@@ -1,7 +1,7 @@
 """HFX Transit Reliability Observatory dashboard. Run it with `make dashboard`."""
 
 import streamlit as st
-from common import DATASETS, available_datasets, footer
+from common import DATASETS, available_datasets, footer, preliminary_banner
 
 st.set_page_config(
     page_title="HFX Transit Reliability Observatory",
@@ -33,5 +33,6 @@ page = st.navigation(
         st.Page("views/coverage.py", title="Data coverage", icon=":material/schedule:"),
     ]
 )
+preliminary_banner(st.session_state["dataset"])
 page.run()
 footer()

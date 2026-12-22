@@ -1,18 +1,138 @@
 # HFX Transit Reliability Observatory
 
-**Measures how reliable Halifax Transit buses really are, and shows which routes, stops and hours need attention first.**
+**Measures how reliable Halifax Transit buses really are, and shows which routes, stops and stretches of road need attention first.**
 
-> Status: data collection runs from December 15, 2026 to January 30, 2027. Findings and the dashboard link are added as each phase is finished. No results are quoted here until they come from the collected data.
+<!-- status:start -->
+> **Preliminary.** Based on data up to December 21, 2026, 23:27. Collection runs until the end of service on January 30, 2027, and every number here will be recalculated when it ends. The findings, the memo and the dashboard are recalculated from the data with `make refresh`.
+<!-- status:end -->
 
-## How this compares with Halifax Transit's own reporting
+## Dashboard
 
-| Measure | Value | Source |
+The dashboard is not published yet. It runs locally with `make dashboard` (see [How to run](#how-to-run)), and the steps to publish it on Streamlit Community Cloud are under [Publishing the dashboard](#publishing-the-dashboard).
+
+![The dashboard overview page: headline numbers, the route leaderboard and the route by hour map](docs/images/dashboard.png)
+
+## Key findings
+
+<!-- findings:start -->
+| Measure | On time | Source |
 |---|---|---|
-| Halifax Transit target, conventional bus | 85% on time | [2025/26 Q1 performance report](https://cdn.halifax.ca/media/92630) |
-| Halifax Transit published result, April to June 2025 | 72% on time | [2025/26 Q1 performance report](https://cdn.halifax.ca/media/92630) |
-| This project | Published after the first full analysis | `fct_stop_events` |
+| Halifax Transit target, conventional bus | 85% | [2025/26 Q1 performance report](https://cdn.halifax.ca/media/92630) |
+| Halifax Transit published result, April to June 2025 | 72% | [2025/26 Q1 performance report](https://cdn.halifax.ca/media/92630) |
+| This project, December 15 to December 21, 2026 (preliminary) | 62.6% | `marts.agg_system_summary` |
 
-The headline metric uses Halifax Transit's own definition. Terminals are timepoints, so the last stop of each trip counts, and these numbers can be read side by side. The time periods differ, so a gap between them is not proof of a change in service.
+The time periods differ, so a gap between them is not proof of a change in service.
+
+- **62.6% of timepoint arrivals were on time** by Halifax Transit's own standard, 22.4 points below its 85% target.
+- **The 10 least reliable routes cause 47.1% of all minutes late** while carrying 29.7% of observed stop events. The least reliable is 72 Portland Hills, at 49.0% on time.
+- **36.6% of arrivals at the last stop were more than a minute early**, a sign of spare time in the schedule. Without last stops, on-time performance would be 69.1%. The most padded route with enough data is 84 Glendale Express.
+
+The recommendations that follow from these are in [docs/memo.md](docs/memo.md).
+<!-- findings:end -->
+
+The headline metric uses Halifax Transit's own definition. Terminals are timepoints, so the last stop of each trip counts, and the numbers can be read side by side.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    feeds["Halifax Transit GTFS-realtime<br/>trip updates, positions, alerts"] --> collector["Collector on a Mac<br/>launchd, every 30 seconds"]
+    schedule["GTFS schedule"] --> collector
+    collector --> parquet[("Parquet files on an external SSD<br/>partitioned by date")]
+    parquet --> load["make load<br/>DuckDB raw tables"]
+    load --> dbt["dbt: staging, intermediate, marts<br/>with data and unit tests"]
+    dbt --> notebook["Analysis notebook"]
+    dbt --> report["make report<br/>README findings and memo"]
+    dbt --> exports["CSV exports"]
+    exports --> dashboard["Streamlit dashboard"]
+    exports --> powerbi["Power BI"]
+```
+
+The collector runs on the author's laptop, so coverage follows the times the laptop was at home, and buses due during a collector gap are left out so the gaps do not bias on-time results.
+
+### Usable hours
+
+Every result is calculated only from the time the collector was running. This table shows which hours of the day that time covers, so it is clear which hours the results speak for.
+
+<!-- usable-hours:start -->
+_Data up to December 21, 2026, 23:27, updated with `make report`. An hour is usable when the collector was up for at least 90% of it. Hours with fewer than 200 timepoint arrivals are marked thin: results for them are shown, but are uncertain._
+
+**64 of 146 collected hours were usable (43.8%).** Raw coverage is 39.3% of scheduled stop events. Without the ones due during a collector gap, it is 91.3%.
+
+| Hour | Usable days | On weekdays | On weekend days | Coverage | Without gaps | Timepoint arrivals |
+|---|---|---|---|---|---|---|
+| 00:00 | 2 of 6 | 50% | 0% | 34.7% | 93.2% | 627 |
+| 01:00 | 2 of 6 | 50% | 0% | 41.1% | 97.3% | 121 (thin) |
+| 02:00 | 3 of 6 | 75% | 0% | 25.0% | 100.0% | 2 (thin) |
+| 03:00 | 6 of 6 | 100% | 100% | n/a | n/a | 0 (thin) |
+| 04:00 | 5 of 6 | 75% | 100% | 42.9% | 50.0% | 6 (thin) |
+| 05:00 | 5 of 6 | 75% | 100% | 70.7% | 91.9% | 626 |
+| 06:00 | 4 of 6 | 75% | 50% | 67.5% | 91.9% | 3,434 |
+| 07:00 | 4 of 6 | 75% | 50% | 59.6% | 91.6% | 4,157 |
+| 08:00 | 2 of 6 | 50% | 0% | 37.3% | 93.8% | 2,557 |
+| 09:00 | 2 of 6 | 50% | 0% | 34.5% | 91.9% | 1,901 |
+| 10:00 | 2 of 6 | 50% | 0% | 33.1% | 92.2% | 1,576 |
+| 11:00 | 2 of 6 | 50% | 0% | 33.6% | 94.7% | 1,560 |
+| 12:00 | 2 of 6 | 50% | 0% | 36.6% | 93.4% | 1,681 |
+| 13:00 | 2 of 6 | 50% | 0% | 42.6% | 93.7% | 2,000 |
+| 14:00 | 3 of 6 | 75% | 0% | 47.6% | 93.2% | 2,329 |
+| 15:00 | 2 of 6 | 50% | 0% | 46.6% | 92.9% | 2,774 |
+| 16:00 | 3 of 6 | 75% | 0% | 52.9% | 89.8% | 3,759 |
+| 17:00 | 1 of 6 | 25% | 0% | 17.9% | 84.8% | 1,345 |
+| 18:00 | 1 of 6 | 25% | 0% | 16.0% | 80.2% | 1,047 |
+| 19:00 | 1 of 6 | 25% | 0% | 17.0% | 83.3% | 750 |
+| 20:00 | 2 of 6 | 50% | 0% | 27.4% | 86.4% | 1,095 |
+| 21:00 | 3 of 6 | 75% | 0% | 48.1% | 91.9% | 1,844 |
+| 22:00 | 3 of 7 | 60% | 0% | 49.2% | 92.9% | 1,899 |
+| 23:00 | 2 of 7 | 40% | 0% | 37.8% | 93.4% | 1,149 |
+
+<details>
+<summary>Usable hours per day</summary>
+
+| Date | Day | Collector up | Usable hours | Coverage | Without gaps |
+|---|---|---|---|---|---|
+| Dec 15 | Tuesday | 1.7 of 1.7 h | 1 | 85.7% | 93.7% |
+| Dec 16 | Wednesday | 5.7 of 24.0 h | 5 | 11.6% | 88.4% |
+| Dec 17 | Thursday | 21.4 of 24.0 h | 21 | 88.5% | 90.4% |
+| Dec 18 | Friday | 18.0 of 24.0 h | 18 | 57.2% | 93.5% |
+| Dec 19 | Saturday | 3.8 of 24.0 h | 3 | 1.7% | 92.6% |
+| Dec 20 | Sunday | 5.4 of 24.0 h | 5 | 7.4% | 91.8% |
+| Dec 21 | Monday | 12.8 of 23.5 h | 11 | 42.4% | 90.9% |
+
+</details>
+<!-- usable-hours:end -->
+
+### Data model
+
+`make load` creates the raw tables, and dbt turns them into tested models.
+
+| Table in `marts` | One row per |
+|---|---|
+| `fct_stop_events` | Trip, stop and service date, with scheduled and observed times, delay, and a reason when there is no observation |
+| `agg_route_daily` | Route and service date |
+| `agg_route_hour` | Route, hour, and weekday or weekend |
+| `agg_route_headway` | Route and service date, for buses due every 15 minutes or less |
+| `agg_route_reliability` | Route over the whole period, with its share of lateness and its rank |
+| `agg_stop_reliability` | Stop, ranked by typical delay and by how much it varies |
+| `agg_segment_reliability` | Route, direction and pair of consecutive stops, ranked by the delay added between them, at most a set number per route |
+| `agg_route_stop_reliability` | Route, direction and stop, for delay along a route |
+| `agg_system_summary`, `agg_system_daily` | The whole system, overall and per service date |
+| `fct_collector_gaps` | Logged break in collection, with its reason |
+| `agg_collection_hours` | Local clock hour, with how long the collector was up and the coverage of buses due in it |
+| `agg_usable_hours_by_day`, `agg_usable_hours_by_hour_of_day` | Calendar date, and hour of the day |
+| `dim_dates`, `dim_routes`, `dim_stops` | Service date, route, stop |
+| `dim_settings` | One row: the limits used for rankings, the collection end and whether the results are still preliminary |
+
+The fact table starts from the schedule, so missing data stays visible. `dim_dates.is_complete_day` marks the days that can be compared with each other.
+
+Four properties of the feed would give wrong results if they were ignored:
+
+| What the feed does | What the models do |
+|---|---|
+| Trips without an assigned bus repeat the schedule, so they look perfectly on time | Do not count them as observed |
+| Stops are renumbered when a detour adds temporary stops | Match on the stop id, not the stop number |
+| A few stops are revised long after the bus has passed | Ignore revisions that appear more than 30 minutes later |
+| A bus is sometimes assigned to the wrong trip | Exclude implausible delays and count them |
 
 ## Metric definitions
 
@@ -27,11 +147,16 @@ The headline metric uses Halifax Transit's own definition. Terminals are timepoi
 | Data coverage | Observed stop events divided by scheduled stop events. Collector gaps are logged with a reason, so missing data can be explained. |
 | Coverage without gaps | The same, leaving out stop events that were due while the collector was down. It shows how complete the data is for the time the collector was running. |
 | Usable hour | A clock hour in which the collector was up for at least 90% of the time. |
-| Enough data | At least 200 observations: timepoint arrivals for a route or hour, observed departures for a stop, observed trips for a segment between two stops. Rankings (worst routes, stops and segments, and each route's share of lateness) include only these. Routes with less are listed separately as "not enough data yet". |
+| Enough data | Enough observations to rank: timepoint arrivals for a route or hour, observed departures for a stop, observed trips for a segment between two stops on a route that has enough data. The limits are listed below the table. Rankings (worst routes, stops and segments, and each route's share of lateness) include only these. Routes with less are listed separately as "not enough data yet". |
+| Segment ranking | Segments with enough data, ordered by the median delay added between the two stops, with at most a set number per route so that one route cannot fill the list. The full list is the "All segments" table in the notebook and the dashboard. |
 | Thin sample | A result with less than enough data. It is shown, but marked "(thin)", because it can change a lot with more data. |
 | Headway adherence | Share of actual gaps between buses that are within 50% of the scheduled gap, on routes scheduled every 15 minutes or better. |
 
-Thresholds are set in `dbt/dbt_project.yml`. Cancelled trips are reported separately and do not count in OTP. The two ferry routes are excluded. Trips that run past midnight stay on the service date they started on.
+<!-- limits:start -->
+Current limits: a route or an hour needs 200 timepoint arrivals, a stop 200 observed departures and a segment 50 observed trips. The segment ranking shows at most 3 segments per route. An hour is usable when the collector was up for 90% of it. `make limits-report` shows how many routes, stops and segments each limit ranks.
+<!-- limits:end -->
+
+All limits and thresholds are set in one place, the `vars` in `dbt/dbt_project.yml`, and copied into `marts.dim_settings` for the notebook, the dashboard and the report. Cancelled trips are reported separately and do not count in OTP. The two ferry routes are excluded. Trips that run past midnight stay on the service date they started on.
 
 ## How to run
 
@@ -50,7 +175,7 @@ This loads five routes for the full service day of December 17, 2026 into `data/
 
 **Model documentation:** `make docs` writes a single page to `dbt/target/static_index.html`.
 
-**Analysis:** `make notebook` reruns `notebooks/analysis.ipynb` on the warehouse and saves the results in it. Every number in its text is calculated when it runs. `make notebook-sample` checks that it also runs on the sample. `make readme-coverage` updates the usable hours tables below.
+**Analysis:** `make notebook` reruns `notebooks/analysis.ipynb` on the warehouse and saves the results in it. Every number in its text is calculated when it runs. `make notebook-sample` checks that it also runs on the sample. `make report` rewrites the status, key findings, limits and usable hours in this README, and the memo in [docs/memo.md](docs/memo.md), from the warehouse. `make refresh` runs `build`, `exports`, `notebook` and `report` in that order, so one command brings every number up to date.
 
 **Dashboard:** `make dashboard` opens it at http://localhost:8501. It has four pages: an overview with headline numbers, the route leaderboard and a route by hour map; stops and road segments on a map; a drill-down for each route; and data coverage, which shows when the data was collected. It reads only the CSV exports in `exports/`, so it also runs without the collected data. A switch in the sidebar chooses the latest snapshot or the sample. `make dashboard-test` runs every page headless on both.
 
@@ -60,7 +185,7 @@ Run `make help` for every target.
 
 ### Publishing the dashboard
 
-Streamlit Community Cloud runs the dashboard from the GitHub repository, using the committed exports. After pushing, create an app at https://share.streamlit.io with the main file `dashboard/app.py` and Python 3.12. It installs `dashboard/requirements.txt`; regenerate that file with `make dashboard-requirements` after changing `dashboard/pyproject.toml`. To publish newer data, run `make build` and `make exports`, then commit `exports/latest`.
+Streamlit Community Cloud runs the dashboard from the GitHub repository, using the committed exports. After pushing, create an app at https://share.streamlit.io with the main file `dashboard/app.py` and Python 3.12. It installs `dashboard/requirements.txt`; regenerate that file with `make dashboard-requirements` after changing `dashboard/pyproject.toml`. To publish newer data, run `make refresh`, then commit `exports/latest`, `README.md`, `docs/memo.md` and the notebook.
 
 ### Collecting realtime data
 
@@ -116,93 +241,6 @@ Every break longer than 90 seconds (6 minutes for alerts) is a row in `raw.colle
 | `feed_not_updating`, `empty_feed`, `empty_response`, `invalid_feed` | The feed was reachable but had no usable new data. `empty_feed` is normal for bus positions at night. |
 | `collector_crashed`, `unclean_exit`, `collector_stalled`, `processing_error` | Collector problem, see the log |
 
-## Collection architecture
-
-The collector runs on the author's laptop, so coverage follows the times the laptop was at home, and buses due during a collector gap are left out so the gaps do not bias on-time results.
-
-### Usable hours
-
-Every result is calculated only from the time the collector was running. This table shows which hours of the day that time covers, so it is clear which hours the results speak for.
-
-<!-- usable-hours:start -->
-_Data up to December 21, 2026, 23:02, updated with `make readme-coverage`. An hour is usable when the collector was up for at least 90% of it. Hours with fewer than 200 timepoint arrivals are marked thin: results for them are shown, but are uncertain._
-
-**64 of 146 collected hours were usable (43.8%).** Raw coverage is 39.1% of scheduled stop events. Without the ones due during a collector gap, it is 91.3%.
-
-| Hour | Usable days | On weekdays | On weekend days | Coverage | Without gaps | Timepoint arrivals |
-|---|---|---|---|---|---|---|
-| 00:00 | 2 of 6 | 50% | 0% | 34.7% | 93.2% | 627 |
-| 01:00 | 2 of 6 | 50% | 0% | 41.1% | 97.3% | 121 (thin) |
-| 02:00 | 3 of 6 | 75% | 0% | 25.0% | 100.0% | 2 (thin) |
-| 03:00 | 6 of 6 | 100% | 100% | n/a | n/a | 0 (thin) |
-| 04:00 | 5 of 6 | 75% | 100% | 42.9% | 50.0% | 6 (thin) |
-| 05:00 | 5 of 6 | 75% | 100% | 70.7% | 91.9% | 626 |
-| 06:00 | 4 of 6 | 75% | 50% | 67.5% | 91.9% | 3,434 |
-| 07:00 | 4 of 6 | 75% | 50% | 59.6% | 91.6% | 4,157 |
-| 08:00 | 2 of 6 | 50% | 0% | 37.3% | 93.8% | 2,557 |
-| 09:00 | 2 of 6 | 50% | 0% | 34.5% | 91.9% | 1,901 |
-| 10:00 | 2 of 6 | 50% | 0% | 33.1% | 92.2% | 1,576 |
-| 11:00 | 2 of 6 | 50% | 0% | 33.6% | 94.7% | 1,560 |
-| 12:00 | 2 of 6 | 50% | 0% | 36.6% | 93.4% | 1,681 |
-| 13:00 | 2 of 6 | 50% | 0% | 42.6% | 93.7% | 2,000 |
-| 14:00 | 3 of 6 | 75% | 0% | 47.6% | 93.2% | 2,329 |
-| 15:00 | 2 of 6 | 50% | 0% | 46.6% | 92.9% | 2,774 |
-| 16:00 | 3 of 6 | 75% | 0% | 52.9% | 89.8% | 3,759 |
-| 17:00 | 1 of 6 | 25% | 0% | 17.9% | 84.8% | 1,345 |
-| 18:00 | 1 of 6 | 25% | 0% | 16.0% | 80.2% | 1,047 |
-| 19:00 | 1 of 6 | 25% | 0% | 17.0% | 83.3% | 750 |
-| 20:00 | 2 of 6 | 50% | 0% | 27.4% | 86.4% | 1,095 |
-| 21:00 | 3 of 6 | 75% | 0% | 48.1% | 91.9% | 1,844 |
-| 22:00 | 3 of 7 | 60% | 0% | 49.2% | 92.9% | 1,899 |
-| 23:00 | 2 of 7 | 40% | 0% | 33.3% | 93.3% | 935 |
-
-<details>
-<summary>Usable hours per day</summary>
-
-| Date | Day | Collector up | Usable hours | Coverage | Without gaps |
-|---|---|---|---|---|---|
-| Dec 15 | Tuesday | 1.7 of 1.7 h | 1 | 85.7% | 93.7% |
-| Dec 16 | Wednesday | 5.7 of 24.0 h | 5 | 11.6% | 88.4% |
-| Dec 17 | Thursday | 21.4 of 24.0 h | 21 | 88.5% | 90.4% |
-| Dec 18 | Friday | 18.0 of 24.0 h | 18 | 57.2% | 93.5% |
-| Dec 19 | Saturday | 3.8 of 24.0 h | 3 | 1.7% | 92.6% |
-| Dec 20 | Sunday | 5.4 of 24.0 h | 5 | 7.4% | 91.8% |
-| Dec 21 | Monday | 12.4 of 23.0 h | 11 | 41.7% | 90.8% |
-
-</details>
-<!-- usable-hours:end -->
-
-## Data model
-
-`make load` creates the raw tables, and dbt turns them into tested models.
-
-| Table in `marts` | One row per |
-|---|---|
-| `fct_stop_events` | Trip, stop and service date, with scheduled and observed times, delay, and a reason when there is no observation |
-| `agg_route_daily` | Route and service date |
-| `agg_route_hour` | Route, hour, and weekday or weekend |
-| `agg_route_headway` | Route and service date, for buses due every 15 minutes or less |
-| `agg_route_reliability` | Route over the whole period, with its share of lateness and its rank |
-| `agg_stop_reliability` | Stop, ranked by typical delay and by how much it varies |
-| `agg_segment_reliability` | Route, direction and pair of consecutive stops, ranked by the delay added between them |
-| `agg_route_stop_reliability` | Route, direction and stop, for delay along a route |
-| `agg_system_summary`, `agg_system_daily` | The whole system, overall and per service date |
-| `fct_collector_gaps` | Logged break in collection, with its reason |
-| `agg_collection_hours` | Local clock hour, with how long the collector was up and the coverage of buses due in it |
-| `agg_usable_hours_by_day`, `agg_usable_hours_by_hour_of_day` | Calendar date, and hour of the day |
-| `dim_dates`, `dim_routes`, `dim_stops` | Service date, route, stop |
-
-The fact table starts from the schedule, so missing data stays visible. `dim_dates.is_complete_day` marks the days that can be compared with each other.
-
-Four properties of the feed would give wrong results if they were ignored:
-
-| What the feed does | What the models do |
-|---|---|
-| Trips without an assigned bus repeat the schedule, so they look perfectly on time | Do not count them as observed |
-| Stops are renumbered when a detour adds temporary stops | Match on the stop id, not the stop number |
-| A few stops are revised long after the bus has passed | Ignore revisions that appear more than 30 minutes later |
-| A bus is sometimes assigned to the wrong trip | Exclude implausible delays and count them |
-
 ## Data limitations
 
 - Observed times are the realtime feed's own estimates, not a separate measurement from each bus.
@@ -211,6 +249,16 @@ Four properties of the feed would give wrong results if they were ignored:
 - Some buses appear to be assigned to the wrong trip. In the first test, one bus ran two trips almost exactly one hour before their scheduled time.
 - The feed almost always gives the same time for arrival and departure, so time spent waiting at a stop is not visible.
 - The collection window includes the December holidays. December 20 to January 4 is tagged so it can be compared with normal service.
+
+## Tech stack
+
+| Part | Tools |
+|---|---|
+| Collection | Python 3.12, gtfs-realtime-bindings, requests, pyarrow, launchd |
+| Storage and models | Parquet, DuckDB, dbt-core with dbt-duckdb |
+| Analysis | Jupyter, pandas, NumPy, matplotlib |
+| Dashboard and BI | Streamlit, Plotly, CSV exports for Power BI |
+| Quality | pytest, dbt data and unit tests, ruff, uv lock files |
 
 ## ATTRIBUTION
 

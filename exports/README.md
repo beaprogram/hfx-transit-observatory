@@ -36,12 +36,15 @@ The stop-level fact table (`fct_stop_events`, one row per trip, stop and day) is
 | `agg_usable_hours_by_day.csv` | Calendar date | |
 | `agg_usable_hours_by_hour_of_day.csv` | Hour of the day | |
 | `fct_collector_gaps.csv` | Break in collection, per feed | |
+| `dim_settings.csv` | The limits used for rankings, and the collection dates (one row) | |
 
 Relate the dimension tables one to many on the columns above. Metric definitions are in the main README.
 
 ## Rankings and thin samples
 
-`otp_rank`, `reliability_rank` and `delay_rank` are filled only for routes, stops and segments with enough data: at least 200 timepoint arrivals for a route, 200 observed departures for a stop and 200 observed trips for a segment. `is_thin_sample` marks everything with less. Rank on these columns rather than sorting the raw values, so a route seen on a few trips cannot lead a ranking.
+`otp_rank`, `reliability_rank` and `delay_rank` are filled only for routes, stops and segments with enough data. The limits are in `dim_settings.csv`: `min_timepoint_arrivals` for a route, `min_stop_departures` for a stop, and `min_segment_trips` for a segment, which also needs a route with enough data. `is_thin_sample` marks everything with less. Rank on these columns rather than sorting the raw values, so a route seen on a few trips cannot lead a ranking.
+
+`delay_rank` takes at most `max_segments_per_route` segments from each route, so one route cannot fill the list; `route_segment_rank` ranks every segment with enough data within its route. For the full list, filter `is_thin_sample` to false and sort by `median_added_seconds`. `is_preliminary` in `dim_settings.csv` is true while collection is still running.
 
 ## Attribution
 

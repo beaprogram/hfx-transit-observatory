@@ -1,4 +1,4 @@
-"""Write the usable hours tables into README.md, from the dbt marts in the warehouse."""
+"""The usable hours tables for README.md, from the dbt marts. `make report` writes them."""
 
 from __future__ import annotations
 
@@ -7,8 +7,6 @@ from pathlib import Path
 
 import duckdb
 
-START = "<!-- usable-hours:start -->"
-END = "<!-- usable-hours:end -->"
 DBT_PROJECT = Path(__file__).resolve().parents[2] / "dbt" / "dbt_project.yml"
 
 
@@ -16,6 +14,20 @@ def _dbt_var(name: str, default: float, project: Path = DBT_PROJECT) -> float:
     """A number from the vars in dbt_project.yml, so the README uses the same limits as dbt."""
     match = re.search(rf"^\s*{name}:\s*([0-9.]+)", project.read_text(), re.MULTILINE)
     return float(match.group(1)) if match else default
+
+
+def _limits(con: duckdb.DuckDBPyConnection) -> tuple[float, int]:
+    """The usable-hour and thin-hour limits: from marts.dim_settings, else dbt_project.yml."""
+    has_settings = con.sql("""
+        select count(*) from information_schema.tables
+        where table_schema = 'marts' and table_name = 'dim_settings'
+    """).fetchall()[0][0]
+    if has_settings:
+        share, arrivals = con.sql(
+            "select min_usable_up_share, min_timepoint_arrivals from marts.dim_settings"
+        ).fetchall()[0]
+        return float(share), int(arrivals)
+    return _dbt_var("min_usable_up_share", 0.9), int(_dbt_var("min_timepoint_arrivals", 200))
 
 
 def _pct(value: float | None) -> str:
@@ -28,8 +40,7 @@ def _share(value: float | None) -> str:
 
 def render(con: duckdb.DuckDBPyConnection) -> str:
     """The Markdown that goes between the two markers."""
-    limit = _dbt_var("min_usable_up_share", 0.9)
-    thin = int(_dbt_var("min_sample_events", 200))
+    limit, thin = _limits(con)
     total = con.sql("""
         select
             count(*) as hours,
@@ -45,7 +56,7 @@ def render(con: duckdb.DuckDBPyConnection) -> str:
     if not hours:
         return "No data has been collected yet."
     lines = [
-        f"_Data up to {data_until:%B %d, %Y, %H:%M}, updated with `make readme-coverage`. An hour "
+        f"_Data up to {data_until:%B %d, %Y, %H:%M}, updated with `make report`. An hour "
         f"is usable when the collector was up for at least {limit:.0%} of it. Hours with fewer "
         f"than {thin} timepoint arrivals are marked thin: results for them are shown, but are "
         "uncertain._",
@@ -92,15 +103,3 @@ def render(con: duckdb.DuckDBPyConnection) -> str:
         )
     lines += ["", "</details>"]
     return "\n".join(lines)
-
-
-def update_readme(readme: Path, db_path: Path) -> None:
-    text = readme.read_text()
-    if text.count(START) != 1 or text.count(END) != 1:
-        raise ValueError(f"{readme} needs exactly one {START} and one {END} marker")
-    with duckdb.connect(str(db_path), read_only=True) as con:
-        con.sql("set TimeZone = 'America/Halifax'")
-        body = render(con)
-    before, rest = text.split(START)
-    _, after = rest.split(END)
-    readme.write_text(f"{before}{START}\n{body}\n{END}{after}")
