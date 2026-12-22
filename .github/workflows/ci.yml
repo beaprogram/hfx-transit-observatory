@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UV_PYTHON: "3.12"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install the locked environments
+        run: |
+          uv sync --locked
+          uv sync --locked --project dbt
+          uv sync --locked --project dashboard
+
+      - name: Lint
+        run: make lint
+
+      - name: No em dashes outside the licence name
+        run: make check-dashes
+
+      - name: Load the sample and build and test every dbt model
+        run: make build-sample
+
+      - name: Tests
+        run: make test
+
+      - name: Dashboard tests, every page on both exported datasets
+        run: make dashboard-test

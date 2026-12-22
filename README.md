@@ -1,5 +1,7 @@
 # HFX Transit Reliability Observatory
 
+[![CI](https://github.com/beaprogram/hfx-transit-observatory/actions/workflows/ci.yml/badge.svg)](https://github.com/beaprogram/hfx-transit-observatory/actions/workflows/ci.yml)
+
 **Measures how reliable Halifax Transit buses really are, and shows which routes, stops and stretches of road need attention first.**
 
 <!-- status:start -->
@@ -181,6 +183,10 @@ This loads five routes for the full service day of December 17, 2026 into `data/
 
 **Power BI:** `make exports` writes every mart to `exports/latest/*.csv`. See [exports/README.md](exports/README.md) for how to load and relate the tables.
 
+**Checks:** `make lint`, `make test`, `make dashboard-test` and `make check-dashes` run locally. GitHub Actions runs all of them, plus `make build-sample`, on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+**After collection ends:** see [docs/after-collection.md](docs/after-collection.md).
+
 Run `make help` for every target.
 
 ### Publishing the dashboard
@@ -258,7 +264,7 @@ Every break longer than 90 seconds (6 minutes for alerts) is a row in `raw.colle
 | Storage and models | Parquet, DuckDB, dbt-core with dbt-duckdb |
 | Analysis | Jupyter, pandas, NumPy, matplotlib |
 | Dashboard and BI | Streamlit, Plotly, CSV exports for Power BI |
-| Quality | pytest, dbt data and unit tests, ruff, uv lock files |
+| Quality | pytest, dbt data and unit tests, Streamlit AppTest, ruff, uv lock files, GitHub Actions |
 
 ## ATTRIBUTION
 

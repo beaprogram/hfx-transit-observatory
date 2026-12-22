@@ -18,7 +18,7 @@ JUPYTER := JUPYTER_CONFIG_DIR=$(CURDIR)/.cache/jupyter/config \
 STREAMLIT := HOME=$(CURDIR)/.cache/streamlit-home dashboard/.venv/bin/streamlit
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format test fetch-static load load-sample sample models models-sample \
+.PHONY: help setup lint format test check-dashes fetch-static load load-sample sample models models-sample \
 	build build-sample docs notebook notebook-sample report limits-report refresh exports exports-sample \
 	dashboard dashboard-test dashboard-requirements collector-start \
 	collector-stop collector-status collector-logs collector-nohup-start collector-nohup-stop
@@ -42,6 +42,9 @@ format: ## Fix code style
 
 test: ## Run the tests
 	uv run pytest
+
+check-dashes: ## Fail on any em dash outside the official licence name
+	@ops/check_em_dashes.sh
 
 fetch-static: ## Download the current schedule if it changed
 	uv run python -m hfx_transit fetch-static
@@ -76,9 +79,11 @@ exports-sample: ## Write the marts in data/sample.duckdb to exports/sample/*.csv
 	HFX_DB_PATH=$(SAMPLE_DB) uv run python -m hfx_transit export --out exports/sample
 
 dashboard: ## Open the dashboard at http://localhost:8501 (reads exports/, stop with Ctrl+C)
+	@mkdir -p $(CURDIR)/.cache/streamlit-home
 	$(STREAMLIT) run dashboard/app.py --server.address localhost
 
 dashboard-test: ## Run every dashboard page on both datasets and check for errors
+	@mkdir -p $(CURDIR)/.cache/streamlit-home
 	HOME=$(CURDIR)/.cache/streamlit-home dashboard/.venv/bin/python -m pytest -c dashboard/pyproject.toml dashboard/tests
 
 dashboard-requirements: ## Write dashboard/requirements.txt for Streamlit Community Cloud
