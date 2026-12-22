@@ -33,10 +33,9 @@ vars:
   frequent_headway_seconds: 900
   headway_tolerance: 0.5
 
-  # A stop or route needs this many observations before it is ranked.
-  min_events_for_ranking: 30
-  # A route or hour with fewer timepoint arrivals than this is still reported, but flagged as a
-  # thin sample.
+  # Enough data: a route or hour needs this many timepoint arrivals, a stop this many observed
+  # departures and a segment this many observed trips. Results with less are still shown, but
+  # flagged as thin samples and never ranked.
   min_sample_events: 200
   # A clock hour is usable if the collector was up for at least this share of it.
   min_usable_up_share: 0.9

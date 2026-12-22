@@ -27,7 +27,8 @@ The headline metric uses Halifax Transit's own definition. Terminals are timepoi
 | Data coverage | Observed stop events divided by scheduled stop events. Collector gaps are logged with a reason, so missing data can be explained. |
 | Coverage without gaps | The same, leaving out stop events that were due while the collector was down. It shows how complete the data is for the time the collector was running. |
 | Usable hour | A clock hour in which the collector was up for at least 90% of the time. |
-| Thin sample | A route or hour with fewer than 200 observed timepoint arrivals. Its results are shown, but flagged, because they can change a lot with more data. |
+| Enough data | At least 200 observations: timepoint arrivals for a route or hour, observed departures for a stop, observed trips for a segment between two stops. Rankings (worst routes, stops and segments, and each route's share of lateness) include only these. Routes with less are listed separately as "not enough data yet". |
+| Thin sample | A result with less than enough data. It is shown, but marked "(thin)", because it can change a lot with more data. |
 | Headway adherence | Share of actual gaps between buses that are within 50% of the scheduled gap, on routes scheduled every 15 minutes or better. |
 
 Thresholds are set in `dbt/dbt_project.yml`. Cancelled trips are reported separately and do not count in OTP. The two ferry routes are excluded. Trips that run past midnight stay on the service date they started on.
@@ -116,9 +117,9 @@ The collector runs on the author's laptop, so coverage follows the times the lap
 Every result is calculated only from the time the collector was running. This table shows which hours of the day that time covers, so it is clear which hours the results speak for.
 
 <!-- usable-hours:start -->
-_Data up to December 21, 2026, 22:47, updated with `make readme-coverage`. An hour is usable when the collector was up for at least 90% of it. Hours with fewer than 200 timepoint arrivals are marked thin: results for them are shown, but are uncertain._
+_Data up to December 21, 2026, 23:02, updated with `make readme-coverage`. An hour is usable when the collector was up for at least 90% of it. Hours with fewer than 200 timepoint arrivals are marked thin: results for them are shown, but are uncertain._
 
-**63 of 145 collected hours were usable (43.4%).** Raw coverage is 39.1% of scheduled stop events. Without the ones due during a collector gap, it is 91.3%.
+**64 of 146 collected hours were usable (43.8%).** Raw coverage is 39.1% of scheduled stop events. Without the ones due during a collector gap, it is 91.3%.
 
 | Hour | Usable days | On weekdays | On weekend days | Coverage | Without gaps | Timepoint arrivals |
 |---|---|---|---|---|---|---|
@@ -144,8 +145,8 @@ _Data up to December 21, 2026, 22:47, updated with `make readme-coverage`. An ho
 | 19:00 | 1 of 6 | 25% | 0% | 17.0% | 83.3% | 750 |
 | 20:00 | 2 of 6 | 50% | 0% | 27.4% | 86.4% | 1,095 |
 | 21:00 | 3 of 6 | 75% | 0% | 48.1% | 91.9% | 1,844 |
-| 22:00 | 2 of 7 | 40% | 0% | 47.8% | 92.7% | 1,789 |
-| 23:00 | 2 of 6 | 50% | 0% | 32.7% | 93.3% | 906 |
+| 22:00 | 3 of 7 | 60% | 0% | 49.2% | 92.9% | 1,899 |
+| 23:00 | 2 of 7 | 40% | 0% | 33.3% | 93.3% | 935 |
 
 <details>
 <summary>Usable hours per day</summary>
@@ -158,7 +159,7 @@ _Data up to December 21, 2026, 22:47, updated with `make readme-coverage`. An ho
 | Dec 18 | Friday | 18.0 of 24.0 h | 18 | 57.2% | 93.5% |
 | Dec 19 | Saturday | 3.8 of 24.0 h | 3 | 1.7% | 92.6% |
 | Dec 20 | Sunday | 5.4 of 24.0 h | 5 | 7.4% | 91.8% |
-| Dec 21 | Monday | 12.2 of 22.8 h | 10 | 41.3% | 90.8% |
+| Dec 21 | Monday | 12.4 of 23.0 h | 11 | 41.7% | 90.8% |
 
 </details>
 <!-- usable-hours:end -->
@@ -173,7 +174,12 @@ _Data up to December 21, 2026, 22:47, updated with `make readme-coverage`. An ho
 | `agg_route_daily` | Route and service date |
 | `agg_route_hour` | Route, hour, and weekday or weekend |
 | `agg_route_headway` | Route and service date, for buses due every 15 minutes or less |
+| `agg_route_reliability` | Route over the whole period, with its share of lateness and its rank |
 | `agg_stop_reliability` | Stop, ranked by typical delay and by how much it varies |
+| `agg_segment_reliability` | Route, direction and pair of consecutive stops, ranked by the delay added between them |
+| `agg_route_stop_reliability` | Route, direction and stop, for delay along a route |
+| `agg_system_summary`, `agg_system_daily` | The whole system, overall and per service date |
+| `fct_collector_gaps` | Logged break in collection, with its reason |
 | `agg_collection_hours` | Local clock hour, with how long the collector was up and the coverage of buses due in it |
 | `agg_usable_hours_by_day`, `agg_usable_hours_by_hour_of_day` | Calendar date, and hour of the day |
 | `dim_dates`, `dim_routes`, `dim_stops` | Service date, route, stop |

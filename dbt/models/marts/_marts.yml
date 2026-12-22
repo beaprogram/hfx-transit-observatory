@@ -240,3 +240,98 @@ models:
         data_tests:
           - between_values:
               arguments: {min_value: 0, max_value: 1}
+
+  - name: agg_route_reliability
+    description: >
+      One row per route over the whole period, with its share of all lateness. Only routes with at
+      least 200 timepoint arrivals are ranked (otp_rank 1 is the lowest on-time performance). The
+      others are listed with is_thin_sample, so they can be shown as "not enough data yet".
+    columns:
+      - name: route_id
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments: {to: ref('dim_routes'), field: route_id}
+      - name: otp_headline
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: is_thin_sample
+        description: Fewer than 200 timepoint arrivals. Shown, but not ranked.
+        data_tests: [not_null]
+      - name: late_minutes
+        description: Minutes behind schedule, summed over every observed stop. Early buses count as zero.
+      - name: lateness_share
+        description: >
+          This route's share of all late minutes in the system, from 0 to 1. Not the same as
+          late_share, which is the share of this route's departures that were late.
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: otp_rank
+        description: 1 is the lowest on-time performance. Null for thin samples.
+        data_tests:
+          - unique
+          - not_null:
+              config: {where: "not is_thin_sample"}
+
+  - name: agg_segment_reliability
+    description: >
+      Delay added between two consecutive scheduled stops, per route, direction and stop pair. The
+      stretch into each trip's last stop is left out. Ranked only with at least 200 observed trips
+      on a route with enough data.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [route_id, direction_id, from_stop_id, to_stop_id]}
+    columns:
+      - name: median_added_seconds
+        description: Median of the delay at the second stop minus the delay at the first.
+        data_tests: [not_null]
+      - name: delay_rank
+        description: 1 adds the most delay. Null for thin samples.
+        data_tests: [unique]
+
+  - name: agg_route_stop_reliability
+    description: Reliability at each stop of a route, per direction, for the route drill-down.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [route_id, direction_id, stop_id]}
+    columns:
+      - name: is_thin_sample
+        description: Fewer than 200 observed departures at this stop on this route.
+
+  - name: agg_system_daily
+    description: The whole system per service date.
+    columns:
+      - name: service_date
+        data_tests: [not_null, unique]
+      - name: otp_headline
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: agg_system_summary
+    description: One row with the whole system over the whole collection period.
+    columns:
+      - name: otp_headline
+        data_tests:
+          - not_null
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: fct_collector_gaps
+    description: Every logged break in collection, per feed, with its reason.
+    columns:
+      - name: reason_group
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - planned_stop
+                  - laptop_off_or_asleep
+                  - laptop_away_or_storage
+                  - network
+                  - feed
+                  - collector
+                  - other

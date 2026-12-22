@@ -94,3 +94,27 @@ unit_tests:
         - {hour_of_day: 10, up_seconds: 1800, is_usable: false, main_gap_reason: ssd_disconnected, scheduled_stop_events: 0, data_coverage: null, data_coverage_excl_gaps: null, is_thin_sample: true}
         - {hour_of_day: 11, up_seconds: 2700, is_usable: false, main_gap_reason: ssd_disconnected, scheduled_stop_events: 0, data_coverage: null, data_coverage_excl_gaps: null, is_thin_sample: true}
         - {hour_of_day: 12, up_seconds: 3600, is_usable: true, main_gap_reason: null, scheduled_stop_events: 3, data_coverage: 0.3333, data_coverage_excl_gaps: 0.5, is_thin_sample: true}
+
+  - name: routes_with_too_little_data_are_listed_but_not_ranked
+    description: >
+      Route A has 200 timepoint arrivals and route B has 199, so only A is ranked, even though B
+      is worse. Late minutes are shared over every route, ranked or not.
+    model: agg_route_reliability
+    given:
+      - input: ref('fct_stop_events')
+        format: sql
+        rows: |
+          select
+              route_id, 'observed' as event_status, null::varchar as missing_reason,
+              'middle' as stop_position, delay as arrival_delay_seconds,
+              delay as departure_delay_seconds, delay <= 180 as is_on_time_headline,
+              delay <= 300 as is_on_time_secondary, 'on_time' as punctuality
+          from (
+              select 'A' as route_id, 60 as delay from range(200)
+              union all
+              select 'B', 600 from range(199)
+          )
+    expect:
+      rows:
+        - {route_id: A, timepoint_events: 200, is_thin_sample: false, otp_rank: 1, late_minutes: 200.0, lateness_share: 0.0913}
+        - {route_id: B, timepoint_events: 199, is_thin_sample: true, otp_rank: null, late_minutes: 1990.0, lateness_share: 0.9087}
