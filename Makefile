@@ -14,9 +14,13 @@ JUPYTER := JUPYTER_CONFIG_DIR=$(CURDIR)/.cache/jupyter/config \
 	IPYTHONDIR=$(CURDIR)/.cache/ipython MPLCONFIGDIR=$(CURDIR)/.cache/matplotlib \
 	JUPYTER_PLATFORM_DIRS=1 notebooks/.venv/bin/jupyter
 
+# Streamlit reads .streamlit/config.toml in the repository root. Its home folder files go to .cache.
+STREAMLIT := HOME=$(CURDIR)/.cache/streamlit-home dashboard/.venv/bin/streamlit
+
 .DEFAULT_GOAL := help
 .PHONY: help setup lint format test fetch-static load load-sample sample models models-sample \
-	build build-sample docs notebook notebook-sample readme-coverage collector-start \
+	build build-sample docs notebook notebook-sample readme-coverage exports exports-sample \
+	dashboard dashboard-test dashboard-requirements collector-start \
 	collector-stop collector-status collector-logs collector-nohup-start collector-nohup-stop
 
 help: ## List the available targets
@@ -26,6 +30,7 @@ setup: ## Create both environments and install locked dependencies
 	uv sync
 	uv sync --project dbt
 	uv sync --project notebooks
+	uv sync --project dashboard
 
 lint: ## Check code style
 	uv run ruff check .
@@ -63,6 +68,22 @@ docs: ## Write the model documentation to dbt/target/static_index.html
 notebook: ## Run notebooks/analysis.ipynb on data/warehouse.duckdb and save its results
 	HFX_DB_PATH=$(WAREHOUSE) $(JUPYTER) nbconvert --to notebook --execute --inplace \
 		--ExecutePreprocessor.timeout=900 notebooks/analysis.ipynb
+
+exports: ## Write the marts in data/warehouse.duckdb to exports/latest/*.csv (for Power BI and the dashboard)
+	uv run python -m hfx_transit export --out exports/latest
+
+exports-sample: ## Write the marts in data/sample.duckdb to exports/sample/*.csv
+	HFX_DB_PATH=$(SAMPLE_DB) uv run python -m hfx_transit export --out exports/sample
+
+dashboard: ## Open the dashboard at http://localhost:8501 (reads exports/, stop with Ctrl+C)
+	$(STREAMLIT) run dashboard/app.py --server.address localhost
+
+dashboard-test: ## Run every dashboard page on both datasets and check for errors
+	HOME=$(CURDIR)/.cache/streamlit-home dashboard/.venv/bin/python -m pytest -c dashboard/pyproject.toml dashboard/tests
+
+dashboard-requirements: ## Write dashboard/requirements.txt for Streamlit Community Cloud
+	uv export --project dashboard --no-dev --no-hashes --no-header --frozen \
+		--output-file dashboard/requirements.txt
 
 readme-coverage: ## Update the usable hours tables in README.md from data/warehouse.duckdb
 	uv run python -m hfx_transit coverage-report

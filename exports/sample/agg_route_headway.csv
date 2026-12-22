@@ -1,0 +1,5 @@
+service_date,route_id,headways_measured,mean_scheduled_headway_seconds,mean_actual_headway_seconds,headway_adherence
+2026-12-17,1,5431,638.7,639.8,0.7916
+2026-12-17,10A,39,743.1,950.9,0.6154
+2026-12-17,4,4323,704.4,699.1,0.7238
+2026-12-17,7A,3148,891.2,890.7,0.919

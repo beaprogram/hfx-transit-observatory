@@ -1,0 +1,2 @@
+first_service_date,last_service_date,service_days,routes,trips_observed,scheduled_stop_events,observed_stop_events,data_coverage,collector_gap_events,data_coverage_excl_gaps,timepoint_events,timepoint_events_on_time,otp_headline,otp_excluding_last_stop,last_stop_arrivals,last_stop_early_share,stop_events_on_time,otp_secondary,early_share,late_share,mean_delay_seconds,median_delay_seconds,p90_delay_seconds
+2026-12-17,2026-12-17,1,5,597,19620,17852,0.9099,0,0.9099,2715,1558,0.5738,0.6538,534,0.4588,11756,0.6585,0.1492,0.1922,138.7,89.0,444.0

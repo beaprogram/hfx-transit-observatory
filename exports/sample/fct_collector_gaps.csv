@@ -1,0 +1,4 @@
+feed,gap_start_at,gap_end_at,duration_seconds,reason,reason_group,detail
+trip_updates,2026-12-18 02:00:37,2026-12-18 02:02:07,90,empty_feed,feed,empty_feed x2
+vehicle_positions,2026-12-17 03:15:22,2026-12-17 04:10:32,3310,empty_feed,feed,"empty_feed x104, dns_error x3"
+vehicle_positions,2026-12-18 01:58:30,2026-12-18 04:08:57,7827,empty_feed,feed,empty_feed x259

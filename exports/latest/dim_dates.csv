@@ -1,0 +1,8 @@
+service_date,static_version,day_name,day_type,service_period,first_scheduled_at,last_scheduled_at,collector_gap_seconds,is_complete_day
+2026-12-15,410466dc3b00,Tuesday,weekday,normal,2026-12-15 04:40:00,2026-12-16 02:01:00,117,false
+2026-12-16,410466dc3b00,Wednesday,weekday,normal,2026-12-16 04:40:00,2026-12-17 02:01:00,71163,false
+2026-12-17,410466dc3b00,Thursday,weekday,normal,2026-12-17 04:40:00,2026-12-18 02:01:00,23,true
+2026-12-18,410466dc3b00,Friday,weekday,normal,2026-12-18 04:40:00,2026-12-19 02:01:00,28896,false
+2026-12-19,410466dc3b00,Saturday,weekend,normal,2026-12-19 04:20:00,2026-12-20 01:40:00,68807,false
+2026-12-20,410466dc3b00,Sunday,weekend,holiday,2026-12-20 04:20:00,2026-12-21 01:28:00,63009,false
+2026-12-21,410466dc3b00,Monday,weekday,holiday,2026-12-21 04:40:00,2026-12-22 02:01:00,32119,false

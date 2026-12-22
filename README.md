@@ -52,7 +52,15 @@ This loads five routes for the full service day of December 17, 2026 into `data/
 
 **Analysis:** `make notebook` reruns `notebooks/analysis.ipynb` on the warehouse and saves the results in it. Every number in its text is calculated when it runs. `make notebook-sample` checks that it also runs on the sample. `make readme-coverage` updates the usable hours tables below.
 
+**Dashboard:** `make dashboard` opens it at http://localhost:8501. It has four pages: an overview with headline numbers, the route leaderboard and a route by hour map; stops and road segments on a map; a drill-down for each route; and data coverage, which shows when the data was collected. It reads only the CSV exports in `exports/`, so it also runs without the collected data. A switch in the sidebar chooses the latest snapshot or the sample. `make dashboard-test` runs every page headless on both.
+
+**Power BI:** `make exports` writes every mart to `exports/latest/*.csv`. See [exports/README.md](exports/README.md) for how to load and relate the tables.
+
 Run `make help` for every target.
+
+### Publishing the dashboard
+
+Streamlit Community Cloud runs the dashboard from the GitHub repository, using the committed exports. After pushing, create an app at https://share.streamlit.io with the main file `dashboard/app.py` and Python 3.12. It installs `dashboard/requirements.txt`; regenerate that file with `make dashboard-requirements` after changing `dashboard/pyproject.toml`. To publish newer data, run `make build` and `make exports`, then commit `exports/latest`.
 
 ### Collecting realtime data
 

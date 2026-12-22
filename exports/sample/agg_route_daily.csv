@@ -1,0 +1,6 @@
+service_date,route_id,day_type,service_period,is_complete_day,trips_scheduled,trips_observed,trips_cancelled,scheduled_stop_events,observed_stop_events,data_coverage,collector_gap_events,data_coverage_excl_gaps,timepoint_events,timepoint_events_on_time,otp_headline,otp_excluding_last_stop,last_stop_arrivals,last_stop_early_share,stop_events_on_time,otp_secondary,early_share,late_share,mean_delay_seconds,median_delay_seconds,p90_delay_seconds,is_thin_sample
+2026-12-17,1,weekday,normal,false,215,205,3,7131,6279,0.8805,0,0.8805,1033,580,0.5615,0.6214,164,0.5488,4159,0.6624,0.1241,0.2136,158.4,112.0,438.0,false
+2026-12-17,10A,weekday,normal,false,45,42,3,1104,976,0.8841,0,0.8841,149,87,0.5839,0.6486,38,0.5,720,0.7377,0.0953,0.167,146.5,149.0,374.5,true
+2026-12-17,320,weekday,normal,false,53,53,0,548,515,0.9398,0,0.9398,229,161,0.7031,0.7663,45,0.3333,428,0.8311,0.1126,0.0563,69.8,36.0,218.6,false
+2026-12-17,4,weekday,normal,false,160,153,4,6733,6231,0.9254,0,0.9254,768,426,0.5547,0.6123,149,0.3893,4099,0.6578,0.1115,0.2306,173.5,115.0,513.0,false
+2026-12-17,7A,weekday,normal,false,144,144,0,4104,3851,0.9384,0,0.9384,536,304,0.5672,0.7387,138,0.4565,2350,0.6102,0.2698,0.12,57.6,0.0,329.0,false

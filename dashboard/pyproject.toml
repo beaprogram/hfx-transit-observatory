@@ -1,0 +1,24 @@
+# The dashboard has its own environment, like dbt and the notebook, so installing Streamlit can
+# never change packages that the running collector uses. Streamlit Community Cloud installs
+# dashboard/requirements.txt, which `make dashboard-requirements` writes from this file.
+[project]
+name = "hfx-transit-dashboard"
+version = "0.1.0"
+description = "Streamlit dashboard for the HFX Transit Reliability Observatory."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "duckdb==2.0.1",
+    "pandas>=2.2",
+    "plotly>=6.0",
+    "streamlit>=1.40",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"

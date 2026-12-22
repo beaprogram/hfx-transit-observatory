@@ -77,6 +77,19 @@ def _coverage_report(settings: Settings, _args: argparse.Namespace) -> int:
     return 0
 
 
+def _export(settings: Settings, args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .config import PROJECT_ROOT
+    from .exports import export_marts
+
+    out_dir = Path(args.out) if args.out else PROJECT_ROOT / "exports" / "latest"
+    for table, count in export_marts(settings.db_path, out_dir).items():
+        print(f"  {table:<34} {count:>8,} rows")
+    print(f"Wrote {out_dir}")
+    return 0
+
+
 def _sample(settings: Settings, args: argparse.Namespace) -> int:
     from .sample import build_sample
 
@@ -103,6 +116,9 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser(
         "coverage-report", help="write the usable hours tables into README.md"
     ).set_defaults(run=_coverage_report)
+    export = commands.add_parser("export", help="write the dbt marts to CSV for Power BI")
+    export.add_argument("--out", help="folder for the CSV files, default exports/latest")
+    export.set_defaults(run=_export)
     sample = commands.add_parser("sample", help="rebuild data/sample from collected data")
     sample.add_argument("--routes", nargs="+", default=["1", "4", "7A", "10A", "320"])
     sample.add_argument("--start", help="local time, for example 2026-12-16T06:00")

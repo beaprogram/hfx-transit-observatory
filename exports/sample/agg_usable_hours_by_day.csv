@@ -1,0 +1,3 @@
+local_date,day_name,day_type,service_period,hours_in_window,hours_up,usable_hours,scheduled_stop_events,collector_gap_events,observed_stop_events,data_coverage,data_coverage_excl_gaps,timepoint_events
+2026-12-17,Thursday,weekday,normal,19.5,19.5,19,19107,0,17359,0.9085,0.9085,2638
+2026-12-18,Friday,weekday,normal,0.9,0.9,1,513,0,493,0.961,0.961,77

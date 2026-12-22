@@ -1,0 +1,214 @@
+stop_id,stop_name,latitude,longitude,is_timepoint,route_count,routes
+2015,Windsor St After Young St (2015),44.657157,-63.60774,false,1,4
+2016,Windsor St Before Bayers Rd (2016),44.657226,-63.607932,true,1,4
+2215,Novalea Dr After Normandy Dr (2215),44.669031,-63.608496,false,1,7A
+2308,Oxford St Before Jubilee Rd (2308),44.641727,-63.598888,false,1,1
+2322,Inglis St Before Robie St (2322),44.633012,-63.581918,false,2,"10A, 4"
+2327,Gottingen St Before Charles St (2327),44.656509,-63.590061,false,2,"1, 7A"
+2333,Barrington St Before Artz St (2333),44.658359,-63.587394,false,1,10A
+2346,Barrington St Before Upper Water St (2346),44.652778,-63.578333,false,1,10A
+2361,Lacewood Dr Before Braemount Dr (2361),44.664159,-63.649124,false,1,4
+2389,Connaught Ave Before Bayers Rd (2389),44.651748,-63.61399,false,1,1
+2391,Almon St After Oxford St (2391),44.651358,-63.606859,false,1,1
+2392,Almon St After Conolly St (2392),44.649977,-63.608789,false,1,1
+2393,Almon St Before Connolly St (2393),44.650004,-63.608561,false,1,1
+2406,Coburg Rd Before Larch St (2406),44.638074,-63.595319,false,1,1
+6032,Alma Cr Before Titus St (6032),44.658987,-63.632656,true,1,4
+6084,Barrington St Before Prince St (6084),44.647661,-63.574333,false,3,"1, 10A, 7A"
+6085,Barrington St Before Prince St (6085),44.646958,-63.573947,false,2,"1, 10A"
+6087,Barrington St After Duke St Bay 1 (6087),44.650682,-63.575689,true,2,"1, 10A"
+6088,Barrington St After Artz St (6088),44.656794,-63.585186,false,1,10A
+6097,Barrington St Before South St (6097),44.640182,-63.570554,false,1,7A
+6102,Barrington St Before Blowers St (6102),44.645822,-63.573401,false,3,"1, 10A, 7A"
+6104,Barrington St Before Nora Bernard St (6104),44.654767,-63.582405,false,1,10A
+6106,Barrington St Before Duke St (6106),44.648707,-63.574768,false,2,"1, 10A"
+6107,Barrington St Before Duke St Bay 5 (6107),44.649662,-63.575352,true,2,"1, 10A"
+6108,Barrington St At Scotia Square Bay 4 (6108),44.650448,-63.575829,true,2,"320, 7A"
+6114,Barrington St Before Morris St (6114),44.641845,-63.571464,true,1,7A
+6121,Barrington St Before Sackville St (6121),44.645626,-63.573218,false,2,"1, 10A"
+6122,Barrington St Before Spring Garden Rd (6122),44.644733,-63.572851,false,2,"1, 10A"
+6124,Barrington St After Spring Garden Rd (6124),44.643996,-63.572464,false,1,7A
+6202,Robie St Before Oakland Rd (6202),44.634504,-63.583848,false,2,"10A, 4"
+6447,Coburg Rd After Lord Dalhousie Dr (6447),44.638485,-63.593823,false,1,1
+6448,Coburg Rd Before Henry St (6448),44.63962,-63.588639,false,1,1
+6449,Coburg Rd Before Lemarchant St (6449),44.638967,-63.591541,false,1,1
+6450,Coburg Rd Before Lemarchant St (6450),44.639118,-63.590828,false,1,1
+6452,Coburg Rd Before Robie St (6452),44.64009,-63.587361,true,1,1
+6453,Coburg Rd After Oxford St (6453),44.638006,-63.595912,false,1,1
+6454,Coburg Rd Before Henry St (6454),44.639512,-63.589156,false,1,1
+6455,Cogswell St Before Gottingen St (6455),44.650841,-63.580215,false,2,"1, 10A"
+6544,Cunard St Before Windsor St (6544),44.650343,-63.594684,false,1,4
+6545,Cunard St Opposite Hunter St (6545),44.650369,-63.594346,false,1,4
+6616,Dutch Village Rd Opposite Percy St (6616),44.65979,-63.630062,false,1,4
+6617,East Perimeter Rd After Mumford Rd (6617),44.647871,-63.618849,false,1,1
+6618,East Perimeter Rd 2nd Stop (6618),44.64948,-63.61648,false,1,1
+6619,East Perimeter Rd Before Bayers Rd (6619),44.65119,-63.616369,false,1,1
+6620,East Perimeter Rd Before Parkade (6620),44.650005,-63.616479,false,1,1
+6621,East Perimeter Rd Before Mumford Rd (6621),44.648187,-63.618409,false,1,1
+6643,Bedford Windsor Ramp Before Windsor St (6643),44.662355,-63.622561,false,1,4
+6660,Lacewood Dr Before Willett St (6660),44.662395,-63.656837,false,1,4
+6734,Glebe St After Acadia St (6734),44.671333,-63.6093,false,1,7A
+6770,Gottingen St After Young St (6770),44.662292,-63.598409,true,1,7A
+6771,Gottingen St Before Cogswell St (6771),44.650928,-63.581777,false,2,"1, 7A"
+6773,Gottingen St After Cogswell St (6773),44.650866,-63.581669,false,2,"1, 10A"
+6774,Gottingen St After Charles St (6774),44.655709,-63.588748,false,2,"1, 7A"
+6775,Gottingen St After Prince William St (6775),44.653993,-63.586354,false,2,"1, 10A"
+6776,Gottingen St After Almon St (6776),44.659906,-63.594948,false,1,7A
+6777,Gottingen St Before Black St (6777),44.658683,-63.593166,false,1,7A
+6778,Gottingen St Before Nora Bernard St (6778),44.652073,-63.583472,false,2,"1, 10A"
+6779,Gottingen St Before Cunard St (6779),44.653238,-63.585187,false,2,"1, 10A"
+6781,Gottingen St Before North St (6781),44.657734,-63.591727,false,1,7A
+6786,Gottingen St Opposite Prince William St (6786),44.653515,-63.585596,false,2,"1, 7A"
+6787,Gottingen St After Uniacke St (6787),44.655624,-63.588716,false,2,"1, 10A"
+6790,Gottingen St After Nora Bernard St (6790),44.652132,-63.583591,false,2,"1, 7A"
+6962,Inglis St After Robie St (6962),44.632733,-63.582698,false,2,"10A, 4"
+6965,Inglis St At SMU (6965),44.633167,-63.580975,true,2,"10A, 4"
+6969,Inglis St Before Tower Rd (6969),44.633664,-63.578848,false,2,"10A, 4"
+6970,Inglis St Before Tower Rd (6970),44.634125,-63.577282,false,2,"10A, 4"
+7047,Kencrest Ave Before Newbery St (7047),44.672902,-63.61112,false,1,7A
+7048,Kencrest Ave At Newbery St (7048),44.673316,-63.613092,false,1,7A
+7049,Kencrest Ave After Novalea Dr (7049),44.673415,-63.614543,false,1,7A
+7050,Kencrest Ave Before Glebe St (7050),44.67253,-63.609642,false,1,7A
+7063,Lacewood Dr After Vimy Ave (7063),44.661364,-63.636569,false,1,4
+7065,Lacewood Dr After Braeside Ln (7065),44.662012,-63.641056,false,1,4
+7066,Lacewood Dr After Clayton Park Dr (7066),44.66388,-63.645183,false,1,4
+7067,Lacewood Dr After Dunbrack St (7067),44.663355,-63.653762,false,1,4
+7068,Lacewood Dr After Glenforest Dr (7068),44.661145,-63.638333,false,1,4
+7069,Lacewood Dr After Gateway Rd (7069),44.66302,-63.642736,false,1,4
+7072,Lacewood Dr After Willett St (7072),44.662297,-63.660413,false,1,4
+7074,Lacewood Dr After Gateway Rd (7074),44.663375,-63.643535,false,1,4
+7075,Lacewood Dr Before Bayview Rd (7075),44.66392,-63.645333,false,1,4
+7076,Lacewood Dr Before Cedarbrae Ln (7076),44.664137,-63.648739,false,1,4
+7077,Lacewood Dr Before Dunbrack St (7077),44.663458,-63.653822,false,1,4
+7078,Lacewood Dr Before Dunbrack St (7078),44.662355,-63.656158,false,1,4
+7079,Titus St Before Evans Ave (7079),44.660599,-63.635458,false,1,4
+7082,Lacewood Dr Before Willett St (7082),44.662043,-63.658663,false,1,4
+7083,Lacewood Dr Before Glenforest Dr (7083),44.661244,-63.638327,false,1,4
+7084,Lacewood Dr After Braeside Ln (7084),44.661489,-63.640556,false,1,4
+7130,Leeds St Before Novalea Dr (7130),44.670213,-63.610784,false,1,7A
+7131,Leeds St Before Rosemeade Ave (7131),44.668187,-63.613753,false,1,7A
+7144,Lemarchant St Before University Ave (7144),44.636652,-63.58978,true,2,"10A, 4"
+7163,Main Ave After Ford St (7163),44.66055,-63.631895,false,1,4
+7166,Main Ave After Titus St (7166),44.659839,-63.633388,true,1,4
+7169,Main Ave Before Fairview Overpass (7169),44.661985,-63.628967,false,1,4
+7351,North St Before Brunswick St (7351),44.65819,-63.589728,true,2,"1, 10A"
+7360,North Ridge Rd After Novalea Dr (7360),44.673207,-63.615425,false,1,7A
+7362,Novalea Dr At Cabot Pl (7362),44.666551,-63.604917,false,1,7A
+7364,Novalea Dr Before Livingstone Pl (7364),44.664092,-63.601139,false,1,7A
+7365,Novalea Dr Before Stanley Pl (7365),44.664992,-63.602575,false,1,7A
+7370,Novalea Dr Before Duffus St (7370),44.667605,-63.606506,false,1,7A
+7378,Novalea Dr Opposite Samuel Prince Manor (7378),44.671677,-63.612322,true,1,7A
+7401,Oxford St After Coburg Rd (7401),44.638046,-63.596792,false,1,1
+7402,Oxford St Before Waegwoltic Ave (7402),44.639042,-63.597395,false,1,1
+7403,Oxford St Before Jennings St (7403),44.639367,-63.597487,false,1,1
+7404,Oxford St After Allan St (7404),44.646985,-63.601418,false,1,1
+7405,Oxford St Before Berlin St (7405),44.651011,-63.605248,false,1,1
+7408,Oxford St After Almon St (7408),44.651461,-63.605921,false,1,1
+7410,Oxford St After Jubilee Rd (7410),44.641168,-63.598432,false,1,1
+7411,Oxford St After North St (7411),44.649338,-63.60292,false,1,1
+7412,Oxford St After Quinpool Rd (7412),44.644185,-63.600146,true,1,1
+7418,Oxford St Before North St (7418),44.649321,-63.603066,false,1,1
+7420,Oxford St After Oak St (7420),44.646459,-63.601257,false,1,1
+7421,Oxford St Before Quinpool Rd (7421),44.644411,-63.600177,true,1,1
+7422,Oxford St Before Summit St (7422),44.650243,-63.604319,false,1,1
+7605,Bridge Terminal Bay 5 (7605),44.670554,-63.574202,true,1,1
+7610,Bridge Terminal Bay 10 (7610),44.670166,-63.57403,true,1,320
+7611,Bridge Terminal Bay 11 (7611),44.670282,-63.574279,true,1,10A
+7613,Bridge Terminal Bay 13 (7613),44.67056,-63.574796,true,1,10A
+8030,Fall River Park and Ride (8030),44.802721,-63.597466,true,1,320
+8165,North Ridge Rd Turning Loop (8165),44.671931,-63.616193,true,1,7A
+8181,Robie St After North St (8181),44.654875,-63.595067,false,1,7A
+8183,Robie St After Pepperell St (8183),44.646221,-63.589963,true,1,4
+8184,Robie St After Quinpool Rd (8184),44.648023,-63.590724,true,2,"4, 7A"
+8185,Robie St After Spring Garden Rd (8185),44.640721,-63.586908,false,1,7A
+8187,Robie St After University Ave (8187),44.638643,-63.58584,false,1,7A
+8188,Robie St After University Ave (8188),44.637772,-63.58556,false,2,"10A, 4"
+8190,Robie St After Welsford St (8190),44.648601,-63.591242,false,1,4
+8191,Robie St After Duffus St (8191),44.665482,-63.610904,false,1,7A
+8192,Robie St After Young St (8192),44.660017,-63.60274,false,1,7A
+8194,Robie St Before Bliss St (8194),44.6416,-63.587585,false,1,4
+8201,Robie St Before Almon St (8201),44.657172,-63.598437,false,1,7A
+8204,Robie St Before Cabot St (8204),44.663158,-63.607869,false,1,7A
+8205,Robie St After Cunard St (8205),44.650399,-63.592239,false,1,4
+8206,Robie St Before Cunard St (8206),44.650119,-63.591777,false,1,7A
+8207,Robie St Before Wells St (8207),44.664405,-63.609408,true,1,7A
+8209,Robie St Before Livingstone St (8209),44.660953,-63.604352,false,1,7A
+8210,Robie St Before May St (8210),44.656092,-63.596762,false,1,7A
+8211,Robie St Before Normandy Dr (8211),44.666625,-63.612566,false,1,7A
+8214,Robie St Before Quinpool Rd (8214),44.647653,-63.59073,false,1,4
+8215,Robie St Before Russell St (8215),44.658753,-63.600841,false,1,7A
+8217,Robie St Before Stanley St (8217),44.661961,-63.605678,false,1,7A
+8219,Robie St Opposite Binney St (8219),44.642355,-63.587838,false,2,"4, 7A"
+8220,Robie St After South St (8220),44.636894,-63.584964,false,1,7A
+8221,Robie St After West St (8221),44.651793,-63.592814,false,1,7A
+8222,Robie St After Charles St (8222),44.653588,-63.594017,false,1,7A
+8225,Robie St After South St (8225),44.636165,-63.584831,false,2,"10A, 4"
+8292,South St After Queen St (8292),44.638978,-63.574528,false,1,7A
+8294,South St Before Church St (8294),44.639517,-63.572408,false,1,7A
+8297,South St Before Robie St (8297),44.636912,-63.583584,false,1,7A
+8298,South St Before I.W.K Hospital (8298),44.637272,-63.581767,false,1,7A
+8300,South St Before South Park St (8300),44.638383,-63.577097,false,1,7A
+8301,South St Before Tower Rd (8301),44.637966,-63.578573,false,1,7A
+8302,South St Opposite Cartaret St (8302),44.635699,-63.588635,false,2,"10A, 4"
+8306,South Park St After Fenwick St (8306),44.637319,-63.577371,false,2,"10A, 4"
+8307,South Park St After South St (8307),44.638422,-63.577813,false,2,"10A, 4"
+8308,South Park St After Spring Garden Rd (8308),44.642068,-63.579735,false,1,4
+8309,South Park St After Morris St (8309),44.640139,-63.57873,false,2,"10A, 4"
+8310,South Park St Before Inglis St (8310),44.634902,-63.57627,false,2,"10A, 4"
+8311,South Park St Before South St (8311),44.638299,-63.577955,false,2,"10A, 4"
+8312,South Park St Before Spring Garden Rd (8312),44.642129,-63.57988,false,1,10A
+8313,South Park St Before University Ave (8313),44.640212,-63.578952,false,2,"10A, 4"
+8314,South Park St Before Victoria Rd (8314),44.635673,-63.576588,false,2,"10A, 4"
+8315,South Park St After Fenwick St (8315),44.636894,-63.577252,false,2,"10A, 4"
+8317,South St Before Edward St (8317),44.636318,-63.58585,false,2,"10A, 4"
+8322,Spring Garden Rd After South Park St (8322),44.642104,-63.580617,false,1,4
+8327,Spring Garden Rd After Queen St (8327),44.6435,-63.575384,false,2,"1, 10A"
+8328,Spring Garden Rd Before Carlton St (8328),44.640694,-63.585578,false,2,"1, 4"
+8329,Spring Garden Rd Before Carlton St (8329),44.64098,-63.584834,false,2,"1, 4"
+8330,Spring Garden Rd Before Dresden Row (8330),44.643001,-63.577546,false,2,"1, 10A"
+8331,Spring Garden Rd Before Queen St (8331),44.643423,-63.57567,false,2,"1, 10A"
+8332,Spring Garden Rd Before Robie St (8332),44.640529,-63.586475,true,2,"1, 4"
+8333,Spring Garden Rd Before South Park St (8333),44.642144,-63.580006,false,1,1
+8334,Spring Garden Rd Before South Park St (8334),44.642487,-63.579346,false,2,"1, 10A"
+8335,Spring Garden Rd Before Summer St (8335),44.641453,-63.583128,false,2,"1, 4"
+8336,Spring Garden Rd After Dresden Row (8336),44.642985,-63.57737,false,2,"1, 10A"
+8337,Spring Garden Rd After Summer St (8337),44.64138,-63.582888,false,2,"1, 4"
+8338,Spring Garden Rd Before Barrington St (8338),44.64413,-63.573214,false,2,"1, 10A"
+8396,Titus St Before Evans Ave (8396),44.659993,-63.634733,false,1,4
+8549,Windsor St After Maxwell St (8549),44.660112,-63.61271,false,1,4
+8550,Windsor St Before Engineers Way (8550),44.658258,-63.609395,false,1,4
+8551,Windsor St After Connaught Ave (8551),44.660313,-63.619114,false,1,4
+8552,Windsor St After Connaught Ave (8552),44.660653,-63.620254,false,1,4
+8554,Windsor St After North St (8554),44.652531,-63.598956,false,1,4
+8556,Windsor St Before Almon St (8556),44.654183,-63.602449,false,1,4
+8557,Windsor St Before Almon St (8557),44.654443,-63.603305,false,1,4
+8558,Windsor St Before Charles St (8558),44.651225,-63.596621,false,1,4
+8559,Windsor St Before Charles St (8559),44.651498,-63.59703,false,1,4
+8561,Windsor St Before Cork St (8561),44.656106,-63.606338,false,1,4
+8562,Windsor St Before Hood St (8562),44.660796,-63.615791,false,1,4
+8564,Windsor St Before London St (8564),44.655097,-63.604689,false,1,4
+8565,Windsor St before Maxwell Ave (8565),44.660106,-63.612835,false,1,4
+8566,Windsor St At North St (8566),44.652321,-63.598589,false,1,4
+8567,Windsor St Before Strawberry Hill St (8567),44.660852,-63.615788,false,1,4
+8569,Windsor St Before Summit St (8569),44.653254,-63.600588,false,1,4
+8570,Windsor St Opposite Connolly St (8570),44.660402,-63.618701,false,1,4
+8571,Windsor St Before Cork St (8571),44.655769,-63.60579,true,1,4
+8572,Windsor St Opposite London St (8572),44.655031,-63.604403,false,1,4
+8573,Windsor St Before Hawk Terr (8573),44.658571,-63.609965,false,1,4
+8638,Macdonald Bridge Exit Ramp (8638),44.658481,-63.589847,false,1,10A
+8640,Mumford Terminal Bay 2 (8640),44.648008,-63.620622,true,1,1
+8695,Silver Dart Dr At Halifax Airport (8695),44.886253,-63.515709,true,1,320
+8696,Barnes Dr At Civic 573 (8696),44.881436,-63.519536,false,1,320
+8697,Barnes Dr After Red Wing Dr (8697),44.879264,-63.521725,false,1,320
+8698,Pratt and Whitney Dr At Civic 200 (8698),44.861844,-63.543672,true,1,320
+8699,Pratt and Whitney Dr Before Civic 189 (8699),44.860908,-63.543376,true,1,320
+8704,Pratt And Whitney Dr At Civic 645 (8704),44.871719,-63.534202,false,1,320
+8705,Pratt And Whitney Dr Opposite Civic 645 (8705),44.87175,-63.534511,false,1,320
+9003,Aerotech Dr Before Pratt & Whitney Dr (9003),44.856359,-63.54374,false,1,320
+9004,Aerotech Dr After Pratt & Whitney Dr (9004),44.856411,-63.543849,false,1,320
+9011,Barnes Dr After Baldwin Dr (9011),44.873688,-63.527154,false,1,320
+9012,Barnes Dr Before Baldwin Dr (9012),44.873441,-63.527469,false,1,320
+9013,Barnes Dr At Civic 677 (9013),44.87569,-63.525191,false,1,320
+9014,Barnes Dr At Civic 619 (9014),44.878538,-63.522362,false,1,320
+9015,Barnes Dr Opposite Civic 675 (9015),44.875627,-63.52531,false,1,320
+9103,Lacewood Terminal Bay 3 (9103),44.660912,-63.662852,true,1,4

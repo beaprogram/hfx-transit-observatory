@@ -1,0 +1,2 @@
+service_date,static_version,day_name,day_type,service_period,first_scheduled_at,last_scheduled_at,collector_gap_seconds,is_complete_day
+2026-12-17,410466dc3b00,Thursday,weekday,normal,2026-12-17 04:40:00,2026-12-18 01:26:00,0,false

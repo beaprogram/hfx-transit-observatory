@@ -1,0 +1,8 @@
+local_date,day_name,day_type,service_period,hours_in_window,hours_up,usable_hours,scheduled_stop_events,collector_gap_events,observed_stop_events,data_coverage,data_coverage_excl_gaps,timepoint_events
+2026-12-15,Tuesday,weekday,normal,1.7,1.7,1,7376,629,6324,0.8574,0.9373,773
+2026-12-16,Wednesday,weekday,normal,24.0,5.7,5,149085,129516,17300,0.116,0.8841,2174
+2026-12-17,Thursday,weekday,normal,24.0,21.4,21,149085,3225,131909,0.8848,0.9044,16139
+2026-12-18,Friday,weekday,normal,24.0,18.0,18,149085,57767,85333,0.5724,0.9345,10528
+2026-12-19,Saturday,weekend,normal,24.0,3.8,3,104130,102207,1780,0.0171,0.9256,206
+2026-12-20,Sunday,weekend,holiday,24.0,5.4,5,86937,79936,6424,0.0739,0.9176,747
+2026-12-21,Monday,weekday,holiday,23.0,12.4,11,143567,77636,59883,0.4171,0.9083,7458
