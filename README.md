@@ -10,9 +10,11 @@
 
 ## Dashboard
 
-The dashboard is not published yet. It runs locally with `make dashboard` (see [How to run](#how-to-run)), and the steps to publish it on Streamlit Community Cloud are under [Publishing the dashboard](#publishing-the-dashboard).
+**Live dashboard: https://hfx-transit-observatory.streamlit.app**
 
-![The dashboard overview page: headline numbers, the route leaderboard and the route by hour map](docs/images/dashboard.png)
+It has four pages: an overview, stops and road segments on a map, a drill-down for each route, and data coverage. It also runs locally with `make dashboard` (see [How to run](#how-to-run)).
+
+[![The dashboard overview page: headline numbers, the route leaderboard and the route by hour map](docs/images/dashboard.png)](https://hfx-transit-observatory.streamlit.app)
 
 ## Key findings
 
@@ -191,7 +193,7 @@ Run `make help` for every target.
 
 ### Publishing the dashboard
 
-Streamlit Community Cloud runs the dashboard from the GitHub repository, using the committed exports. After pushing, create an app at https://share.streamlit.io with the main file `dashboard/app.py` and Python 3.12. It installs `dashboard/requirements.txt`; regenerate that file with `make dashboard-requirements` after changing `dashboard/pyproject.toml`. To publish newer data, run `make refresh`, then commit `exports/latest`, `README.md`, `docs/memo.md` and the notebook.
+The dashboard runs on Streamlit Community Cloud at https://hfx-transit-observatory.streamlit.app, from `main`, using the committed exports, with the main file `dashboard/app.py` and Python 3.12. It redeploys by itself after every push. It installs `dashboard/requirements.txt`; regenerate that file with `make dashboard-requirements` after changing `dashboard/pyproject.toml`. To publish newer data, run `make refresh`, then commit `exports/latest`, `README.md`, `docs/memo.md` and the notebook.
 
 ### Collecting realtime data
 
