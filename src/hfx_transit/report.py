@@ -167,6 +167,66 @@ def segments_text(facts: dict[str, Any]) -> str:
     )
 
 
+def _days(count: int, word: str = "day") -> str:
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def snow_sentence(facts: dict[str, Any]) -> str:
+    """One sentence on snow days: the result when it is clear, otherwise why it is not yet."""
+    snow, settings = facts["snow"], facts["settings"]
+    cm, needed = int(settings.snow_day_min_snowfall_cm), int(settings.min_snow_days)
+    where = f"at least {cm} cm of snowfall at Halifax Stanfield airport"
+    if snow is None or int(snow.snow_days) + int(snow.other_days) == 0:
+        return (
+            "No clear snow effect yet: no weather data has been loaded for the collection period."
+        )
+    snow_days, other_days = int(snow.snow_days), int(snow.other_days)
+    if snow_days == 0:
+        return f"No clear snow effect yet: no day in the data had {where}."
+    rates = (
+        f"{pct(snow.otp_snow_days)} of timepoint arrivals were on time, against "
+        f"{pct(snow.otp_other_days)} on other days"
+    )
+    if snow_days < needed or other_days < needed:
+        short = (
+            f"only {_days(snow_days)} had {where}"
+            if snow_days < needed
+            else f"only {_days(other_days)} had less snow"
+        )
+        return (
+            f"No clear snow effect yet: {short}, fewer than the {needed} needed for a fair "
+            f"comparison (on {'that day' if snow_days == 1 else 'those days'} {rates})."
+        )
+    interval = f"{points(snow.otp_difference_low)} to {points(snow.otp_difference_high)} points"
+    if not bool(snow.is_clear_difference):
+        return (
+            f"No clear snow effect yet: on {_days(snow_days, 'snow day')} ({where}), {rates}, "
+            f"and the 95% interval of the difference ({interval}) includes zero."
+        )
+    return (
+        f"On {_days(snow_days, 'snow day')} ({where}), {rates}: "
+        f"{points(snow.otp_difference)} points (95% interval {interval}). The median delay was "
+        f"{snow.median_delay_snow_days_seconds / 60:.1f} minutes, against "
+        f"{snow.median_delay_other_days_seconds / 60:.1f} on other days."
+    )
+
+
+def is_snow_worse(facts: dict[str, Any]) -> bool:
+    snow = facts["snow"]
+    return snow is not None and bool(snow.is_clear_difference) and float(snow.otp_difference) < 0
+
+
+def memo_snow(facts: dict[str, Any]) -> str:
+    """Recommendation 5 when snow days are clearly worse, otherwise one sentence after the list."""
+    if is_snow_worse(facts):
+        return (
+            f"5. **Plan for snow days.** {snow_sentence(facts)} Prepare snow day running times "
+            "for the routes in recommendation 1, and make clearing the stretches in "
+            "recommendation 4 a priority."
+        )
+    return f"**Snow days.** {snow_sentence(facts)}"
+
+
 def memo(facts: dict[str, Any]) -> str:
     settings, summary = facts["settings"], facts["summary"]
     peak_title, peak_text = peak(facts)
@@ -185,6 +245,8 @@ def memo(facts: dict[str, Any]) -> str:
         peak_title=peak_title,
         peak_text=peak_text,
         segments_text=segments_text(facts),
+        snow_text=memo_snow(facts),
+        snow_cm=int(facts["settings"].snow_day_min_snowfall_cm),
         usable_hours=facts["usable_hours"],
         collected_hours=facts["collected_hours"],
         coverage_text=(
@@ -246,7 +308,12 @@ def readme_findings(facts: dict[str, Any]) -> str:
             else ""
         )
     )
-    lines += ["", "The recommendations that follow from these are in [docs/memo.md](docs/memo.md)."]
+    lines += [
+        "",
+        f"**Snow days:** {snow_sentence(facts)}",
+        "",
+        "The recommendations that follow from these are in [docs/memo.md](docs/memo.md).",
+    ]
     return "\n".join(lines)
 
 
@@ -258,7 +325,9 @@ def readme_limits(facts: dict[str, Any]) -> str:
         f"a segment {int(settings.min_segment_trips)} observed trips. The segment ranking shows "
         f"at most {int(settings.max_segments_per_route)} segments per route. An hour is usable "
         f"when the collector was up for {pct(settings.min_usable_up_share).replace('.0', '')} "
-        "of it. `make limits-report` shows how many routes, stops and segments each limit ranks."
+        f"of it. A snow day has at least {int(settings.snow_day_min_snowfall_cm)} cm of snowfall, "
+        f"and the snow day comparison needs {int(settings.min_snow_days)} snow days. "
+        "`make limits-report` shows how many routes, stops and segments each limit ranks."
     )
 
 

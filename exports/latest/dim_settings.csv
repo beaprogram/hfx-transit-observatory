@@ -1,2 +1,2 @@
-min_timepoint_arrivals,min_stop_departures,min_segment_trips,max_segments_per_route,min_usable_up_share,early_limit_seconds,headline_late_limit_seconds,secondary_late_limit_seconds,collection_end_at,data_until_at,is_preliminary
-200,200,50,3,0.9,60,180,300,2027-01-31 04:00:00,2026-12-21 23:27:51,true
+min_timepoint_arrivals,min_stop_departures,min_segment_trips,max_segments_per_route,min_usable_up_share,early_limit_seconds,headline_late_limit_seconds,secondary_late_limit_seconds,snow_day_min_snowfall_cm,min_snow_days,collection_end_at,data_until_at,is_preliminary
+200,200,50,3,0.9,60,180,300,2,3,2027-01-31 04:00:00,2026-12-24 09:01:31,true

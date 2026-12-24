@@ -50,6 +50,12 @@ vars:
   # The collector stops here (HFX_COLLECT_UNTIL in src/hfx_transit/config.py). Results built
   # before then are marked as preliminary.
   collection_end: "2027-01-31T04:00:00"
+  # Weather (Environment Canada, Halifax Stanfield airport). A snow day has at least this much
+  # snowfall, in cm. The snow day comparison is a thin sample with fewer snow days than this.
+  snow_day_min_snowfall_cm: 2
+  min_snow_days: 3
+  # Resamples for the 95% interval of the snow day comparison.
+  bootstrap_samples: 2000
   # A service day is complete if the collector missed at most this share of it.
   max_gap_share: 0.02
 

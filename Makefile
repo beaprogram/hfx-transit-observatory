@@ -18,7 +18,7 @@ JUPYTER := JUPYTER_CONFIG_DIR=$(CURDIR)/.cache/jupyter/config \
 STREAMLIT := HOME=$(CURDIR)/.cache/streamlit-home dashboard/.venv/bin/streamlit
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format test check-dashes fetch-static load load-sample sample models models-sample \
+.PHONY: help setup lint format test check-dashes fetch-static weather load load-sample sample models models-sample \
 	build build-sample docs notebook notebook-sample report limits-report refresh exports exports-sample \
 	dashboard dashboard-test dashboard-requirements collector-start \
 	collector-stop collector-status collector-logs collector-nohup-start collector-nohup-stop
@@ -48,6 +48,9 @@ check-dashes: ## Fail on any em dash outside the official licence name
 
 fetch-static: ## Download the current schedule if it changed
 	uv run python -m hfx_transit fetch-static
+
+weather: ## Download daily weather for Halifax Stanfield airport from Environment Canada
+	uv run python -m hfx_transit fetch-weather
 
 load: ## Load all collected data into data/warehouse.duckdb (rerun any time)
 	uv run python -m hfx_transit load
@@ -96,7 +99,7 @@ report: ## Write the findings, status and usable hours into README.md and docs/m
 limits-report: ## Show how many routes, stops and segments the limits in dbt_project.yml rank
 	uv run python -m hfx_transit limits-report
 
-refresh: build exports notebook report ## After new data: rebuild, export, rerun the notebook, rewrite the docs
+refresh: weather build exports notebook report ## After new data: weather, rebuild, export, rerun the notebook, rewrite the docs
 
 notebook-sample: ## Check that the notebook runs on the sample (writes to .cache, not the notebook)
 	HFX_DB_PATH=$(SAMPLE_DB) $(JUPYTER) nbconvert --to notebook --execute \

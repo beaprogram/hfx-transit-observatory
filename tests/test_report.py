@@ -10,7 +10,28 @@ from hfx_transit.findings import PeakComparison, collect, peak_comparison
 SAMPLE_DB = Path(__file__).resolve().parents[1] / "data" / "sample.duckdb"
 
 
-def _facts(preliminary: bool = True, peak: PeakComparison | None = None) -> dict:
+def _snow(snow_days: int, low: float = 0.09, high: float = 0.18, difference: float = 0.13):
+    needed = 3
+    return pd.Series(
+        {
+            "snow_days": snow_days,
+            "other_days": 8,
+            "otp_snow_days": 0.759,
+            "otp_other_days": 0.625,
+            "otp_difference": difference,
+            "otp_difference_low": low,
+            "otp_difference_high": high,
+            "median_delay_snow_days_seconds": 150.0,
+            "median_delay_other_days_seconds": 60.0,
+            "is_thin_sample": snow_days < needed,
+            "is_clear_difference": snow_days >= needed and (low > 0 or high < 0),
+        }
+    )
+
+
+def _facts(
+    preliminary: bool = True, peak: PeakComparison | None = None, snow: pd.Series | None = None
+) -> dict:
     settings = pd.Series(
         {
             "min_timepoint_arrivals": 200,
@@ -21,6 +42,8 @@ def _facts(preliminary: bool = True, peak: PeakComparison | None = None) -> dict
             "collection_end_at": pd.Timestamp("2027-01-31 04:00"),
             "data_until_at": pd.Timestamp("2026-12-21 23:27:51"),
             "is_preliminary": preliminary,
+            "snow_day_min_snowfall_cm": 2,
+            "min_snow_days": 3,
         }
     )
     summary = pd.Series(
@@ -71,6 +94,7 @@ def _facts(preliminary: bool = True, peak: PeakComparison | None = None) -> dict
         "padded_routes": worst.sort_values("last_stop_early_share", ascending=False),
         "early_departures": 0.047,
         "peak": peak,
+        "snow": _snow(snow_days=1) if snow is None else snow,
         "weakest_weekday_hours": weakest,
         "segments": segments,
         "stops": stops,
@@ -179,3 +203,43 @@ def test_report_renders_from_the_sample_warehouse():
         assert "Enough data now" in report.limits_report(con)
     memo = report.memo(facts)
     assert "$" not in memo and "nan" not in memo
+
+
+@pytest.mark.parametrize(
+    ("snow", "expected"),
+    [
+        (_snow(0), "No clear snow effect yet: no day in the data had at least 2 cm of snowfall"),
+        (_snow(1), "No clear snow effect yet: only 1 day had at least 2 cm of snowfall"),
+        (_snow(2), "only 2 days had at least 2 cm"),
+        (_snow(4, low=-0.02, high=0.05), "and the 95% interval of the difference (-2.0 to +5.0"),
+    ],
+)
+def test_snow_says_no_clear_effect_until_it_is_clear(snow, expected):
+    facts = _facts(snow=snow)
+    sentence = report.snow_sentence(facts)
+    assert expected in sentence
+    assert sentence.startswith("No clear snow effect yet")
+    assert "\n5. **Plan for snow days.**" not in report.memo(facts)
+    assert f"**Snow days:** {sentence}" in report.readme_findings(facts)
+
+
+def test_clearly_worse_snow_days_become_recommendation_five():
+    facts = _facts(peak=WORSE_AT_PEAK, snow=_snow(4, low=-0.12, high=-0.05, difference=-0.08))
+    sentence = report.snow_sentence(facts)
+    assert sentence.startswith("On 4 snow days (at least 2 cm of snowfall")
+    assert "-8.0 points (95% interval -12.0 to -5.0 points)" in sentence
+    assert "2.5 minutes, against 1.0 on other days" in sentence
+    assert f"5. **Plan for snow days.** {sentence}" in report.memo(facts)
+
+
+def test_clearly_better_snow_days_are_reported_but_not_a_recommendation():
+    facts = _facts(snow=_snow(4))
+    assert report.snow_sentence(facts).startswith("On 4 snow days")
+    assert "5. **Plan" not in report.memo(facts)
+    assert "**Snow days.** On 4 snow days" in report.memo(facts)
+
+
+def test_without_weather_data_the_memo_says_so():
+    facts = _facts()
+    facts["snow"] = None
+    assert "no weather data has been loaded" in report.snow_sentence(facts)

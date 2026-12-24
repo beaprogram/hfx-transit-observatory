@@ -12,6 +12,7 @@ import pandas as pd
 
 from . import schemas
 from .config import Settings
+from .weather import load_weather
 
 log = logging.getLogger(__name__)
 
@@ -98,7 +99,7 @@ def _load_realtime(con: duckdb.DuckDBPyConnection, realtime_dir: Path) -> dict[s
                 "select *, null::date as collected_date from incoming"
             )
             con.unregister("incoming")
-        counts[relation] = con.execute(f"select count(*) from raw.{relation}").fetchone()[0]
+        counts[relation] = con.execute(f"select count(*) from raw.{relation}").fetchall()[0][0]
     return counts
 
 
@@ -111,6 +112,7 @@ def load_warehouse(settings: Settings) -> dict[str, int]:
             con.execute("create schema if not exists raw")
             counts = _load_static(con, settings.static_dir)
             counts |= _load_realtime(con, settings.realtime_dir)
+            counts |= load_weather(con, settings.weather_dir)
             con.commit()
         except Exception:
             con.rollback()

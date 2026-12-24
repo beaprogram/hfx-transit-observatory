@@ -344,6 +344,56 @@ models:
                   - collector
                   - other
 
+  - name: dim_weather_day
+    description: >
+      One row per service date with the weather at Halifax Stanfield airport (Environment Canada,
+      climate ID 8202251). Weather columns are null until Environment Canada has published the day.
+      Based on Environment and Climate Change Canada data.
+    columns:
+      - name: service_date
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments: {to: ref('dim_dates'), field: service_date}
+      - name: total_snow_cm
+        description: Snowfall in cm at the airport.
+      - name: is_snow_day
+        description: >
+          Snowfall of at least snow_day_min_snowfall_cm (dbt_project.yml). Null when the snowfall
+          is not published yet.
+
+  - name: agg_snow_day_comparison
+    description: >
+      One row: on-time performance (headline) and median delay on snow days against other days,
+      with a 95% interval for the difference from resampling whole trips. A thin sample when
+      either group has fewer than min_snow_days days; only a result that is not thin and whose
+      interval leaves out zero counts as a clear difference.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [snow_day_min_snowfall_cm]}
+    columns:
+      - name: snow_days
+        data_tests: [not_null]
+      - name: otp_snow_days
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: otp_other_days
+        data_tests:
+          - between_values:
+              arguments: {min_value: 0, max_value: 1}
+      - name: otp_difference
+        description: Snow days minus other days, from -1 to 1.
+      - name: otp_difference_low
+        description: Lower end of the 95% interval of the difference.
+      - name: otp_difference_high
+        description: Upper end of the 95% interval of the difference.
+      - name: is_thin_sample
+        data_tests: [not_null]
+      - name: is_clear_difference
+        data_tests: [not_null]
+
   - name: dim_settings
     description: >
       One row with the limits from dbt_project.yml, the end of collection and the newest data, so

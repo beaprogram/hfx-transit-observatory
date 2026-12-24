@@ -24,6 +24,8 @@ TEXT_COLUMNS = {"route_id", "stop_id", "from_stop_id", "to_stop_id", "trip_id", 
 # Official wording. Keep the em dash and the spelling "licenced" exactly as they are.
 ATTRIBUTION = "Contains information licenced under the Open Government Licence—Halifax."
 LICENCE_URL = "https://data-hrm.hub.arcgis.com/pages/open-data-licence"
+WEATHER_ATTRIBUTION = "Weather: based on Environment and Climate Change Canada data."
+WEATHER_LICENCE_URL = "https://climate.weather.gc.ca/prods_servs/attachment1_e.html"
 DISCLAIMER = (
     "This project is independent and is not endorsed by Halifax Regional Municipality "
     "or Halifax Transit."
@@ -180,5 +182,7 @@ def footer() -> None:
     st.caption(
         f"{ATTRIBUTION} Licence: [Open Government Licence, Halifax]({LICENCE_URL}).  \n"
         f"{DISCLAIMER}  \n"
+        f"{WEATHER_ATTRIBUTION} Licence: [Environment and Climate Change Canada data licence]"
+        f"({WEATHER_LICENCE_URL}).  \n"
         "Data: Halifax Transit GTFS and GTFS-realtime feeds from Halifax Open Data."
     )

@@ -9,6 +9,8 @@ select
     {{ var('early_limit_seconds') }} as early_limit_seconds,
     {{ var('headline_late_limit_seconds') }} as headline_late_limit_seconds,
     {{ var('secondary_late_limit_seconds') }} as secondary_late_limit_seconds,
+    {{ var('snow_day_min_snowfall_cm') }} as snow_day_min_snowfall_cm,
+    {{ var('min_snow_days') }} as min_snow_days,
     '{{ var("collection_end") }}'::timestamp as collection_end_at,
     (select max(hour_start_at + to_seconds(collected_seconds)) from {{ ref('agg_collection_hours') }})
         as data_until_at,

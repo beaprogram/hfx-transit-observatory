@@ -153,3 +153,54 @@ unit_tests:
         - {from_stop_id: A4, to_stop_id: A5, observed_trips: 50, is_thin_sample: false, route_segment_rank: 4, delay_rank: null}
         - {from_stop_id: B1, to_stop_id: B2, observed_trips: 50, is_thin_sample: false, route_segment_rank: 1, delay_rank: 4}
         - {from_stop_id: B2, to_stop_id: B3, observed_trips: 49, is_thin_sample: true, route_segment_rank: null, delay_rank: null}
+
+  - name: one_snow_day_is_compared_but_thin
+    description: >
+      December 20 is a snow day, December 17 is not, and December 24 has no weather yet. Snow day
+      trips are on time at 1 of 4 timepoints, other trips at 3 of 4. One snow day is fewer than
+      the 3 needed, so the result is thin and not a clear difference.
+    model: agg_snow_day_comparison
+    given:
+      - input: ref('fct_stop_events')
+        format: sql
+        rows: |
+          select service_date::date as service_date, trip_id, 'observed' as event_status,
+              on_time as is_on_time_headline, delay as departure_delay_seconds
+          from (values
+              ('2026-12-20', 's1', true, 30), ('2026-12-20', 's1', false, 400),
+              ('2026-12-20', 's2', false, 500), ('2026-12-20', 's2', false, 600),
+              ('2026-12-17', 'o1', true, 0), ('2026-12-17', 'o1', true, 30),
+              ('2026-12-17', 'o2', true, 60), ('2026-12-17', 'o2', false, 300),
+              ('2026-12-24', 'n1', false, 900)
+          ) as events (service_date, trip_id, on_time, delay)
+      - input: ref('dim_weather_day')
+        format: sql
+        rows: |
+          select * from (values
+              ('2026-12-20'::date, true), ('2026-12-17'::date, false), ('2026-12-24'::date, null)
+          ) as days (service_date, is_snow_day)
+    expect:
+      rows:
+        - {snow_days: 1, other_days: 1, days_without_weather: 1, snow_day_trips: 2, other_day_trips: 2, snow_day_timepoint_events: 4, otp_snow_days: 0.25, otp_other_days: 0.75, otp_difference: -0.5, median_delay_snow_days_seconds: 450.0, median_delay_other_days_seconds: 45.0, is_thin_sample: true, is_clear_difference: false}
+
+  - name: enough_snow_days_with_a_clear_gap_is_a_clear_difference
+    description: >
+      Three snow days on which every bus is late and three other days on which every bus is on
+      time. Every resample gives a difference of -1, so the interval leaves out zero.
+    model: agg_snow_day_comparison
+    given:
+      - input: ref('fct_stop_events')
+        format: sql
+        rows: |
+          select ('2026-12-' || (10 + day)::varchar)::date as service_date,
+              'trip' || trip::varchar as trip_id, 'observed' as event_status,
+              day > 3 as is_on_time_headline, case when day > 3 then 0 else 400 end as departure_delay_seconds
+          from range(1, 7) as days (day) cross join range(10) as trips (trip)
+      - input: ref('dim_weather_day')
+        format: sql
+        rows: |
+          select ('2026-12-' || (10 + day)::varchar)::date as service_date, day <= 3 as is_snow_day
+          from range(1, 7) as days (day)
+    expect:
+      rows:
+        - {snow_days: 3, other_days: 3, days_without_weather: 0, otp_snow_days: 0.0, otp_other_days: 1.0, otp_difference: -1.0, otp_difference_low: -1.0, otp_difference_high: -1.0, is_thin_sample: false, is_clear_difference: true}

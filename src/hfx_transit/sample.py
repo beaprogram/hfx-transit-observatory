@@ -11,7 +11,14 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from .attribution import ATTRIBUTION, DISCLAIMER, LICENCE_URL
+from .attribution import (
+    ATTRIBUTION,
+    DISCLAIMER,
+    LICENCE_URL,
+    WEATHER_ATTRIBUTION,
+    WEATHER_LICENCE_URL,
+    WEATHER_TERMS,
+)
 from .config import LOCAL_TZ, PROJECT_ROOT, Settings
 
 SAMPLE_DIR = PROJECT_ROOT / "data" / "sample"
@@ -79,6 +86,7 @@ A small slice of real data, so the project works without weeks of collection.
 - Realtime data: {start} to {end}, Halifax time
 - `static/`: the published schedule, reduced to these routes
 - `realtime/`: trip updates, vehicle positions, service alerts and collector gaps
+- `weather/`: daily weather at Halifax Stanfield airport from Environment Canada, as published
 
 Load it with `make load-sample`. `make sample` rebuilds this folder, including this file.
 
@@ -91,6 +99,10 @@ The sample is too small to support conclusions about service quality.
 Licence: [Open Government Licence, Halifax]({LICENCE_URL})
 
 The data was filtered and reformatted for this project. {DISCLAIMER}
+
+{WEATHER_ATTRIBUTION}
+Licence: [Environment and Climate Change Canada data licence]({WEATHER_LICENCE_URL}).
+{WEATHER_TERMS}
 """,
         encoding="utf-8",
     )
@@ -159,6 +171,9 @@ def build_sample(
         raise ValueError(
             "No trip updates match those routes and times. The sample was not changed."
         )
+    for path in sorted(settings.weather_dir.glob("climate_daily_*.csv")):
+        (staging / "weather").mkdir(exist_ok=True)
+        shutil.copy2(path, staging / "weather" / path.name)
     write_readme(staging)
     shutil.rmtree(sample_dir, ignore_errors=True)
     staging.rename(sample_dir)

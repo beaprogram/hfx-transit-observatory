@@ -17,7 +17,8 @@ from common import (
 )
 
 dataset = current_dataset()
-MIN_ROUTE = int(limits(dataset).min_timepoint_arrivals)
+SETTINGS = limits(dataset)
+MIN_ROUTE = int(SETTINGS.min_timepoint_arrivals)
 summary = query(dataset, "select * from agg_system_summary").iloc[0]
 routes = query(
     dataset,
@@ -86,13 +87,65 @@ with st.container(border=True):
     usable = int(hours.is_usable.sum())
     st.markdown(
         "The collector runs on a laptop, so data exists only for the hours it was at home and "
-        f"running: **{usable} of {len(hours)} hours** were usable (collector up for at least 90% "
-        "of the hour). Buses due while it was down are left out, so the gaps do not bias the "
-        "on-time results. Darker cells mean more of the hour was collected."
+        f"running: **{usable} of {len(hours)} hours** were usable (collector up for at least "
+        f"{SETTINGS.min_usable_up_share:.0%} of the hour). Buses due while it was down are left "
+        "out, so the gaps do not bias the on-time results. Darker cells mean more of the hour "
+        "was collected."
     )
     show(uptime_figure(hours, height=70 + 20 * hours.local_date.nunique()))
     st.page_link(
         "views/coverage.py", label="Usable hours and gap reasons", icon=":material/schedule:"
+    )
+
+snow = query(dataset, "select * from agg_snow_day_comparison").iloc[0]
+with st.container(border=True):
+    snow_days, other_days = int(snow.snow_days), int(snow.other_days)
+    cm, needed = int(SETTINGS.snow_day_min_snowfall_cm), int(SETTINGS.min_snow_days)
+    st.subheader("Snow days" + (" (thin)" if bool(snow.is_thin_sample) else ""))
+    if snow_days + other_days == 0:
+        st.markdown("No weather data has been loaded for these dates yet.")
+    elif snow_days == 0:
+        st.markdown(
+            f"No day in the data had at least {cm} cm of snowfall at Halifax Stanfield airport "
+            "yet, so there is nothing to compare."
+        )
+    else:
+        snow_tiles = st.columns(3)
+        snow_tiles[0].metric(
+            "Snow days",
+            snow_days,
+            delta=f"of {snow_days + other_days} days with weather",
+            delta_color="off",
+            delta_arrow="off",
+            help=f"Service dates with at least {cm} cm of snowfall at Halifax Stanfield airport.",
+        )
+        snow_tiles[1].metric(
+            "On time on snow days",
+            pct(snow.otp_snow_days),
+            delta=f"{100 * snow.otp_difference:+.1f} pts vs other days",
+            delta_color="off",
+            delta_arrow="off",
+        )
+        snow_tiles[2].metric("On time on other days", pct(snow.otp_other_days))
+        interval = (
+            f"{100 * snow.otp_difference_low:+.1f} to {100 * snow.otp_difference_high:+.1f} points"
+        )
+        if bool(snow.is_clear_difference):
+            verdict = f"The 95% interval of the difference, {interval}, leaves out zero."
+        elif snow_days < needed or other_days < needed:
+            verdict = (
+                f"Fewer than {needed} snow days, so there is no clear snow effect yet: one day's "
+                "schedule, traffic and holidays can explain a gap this size."
+            )
+        else:
+            verdict = (
+                f"The 95% interval of the difference, {interval}, includes zero, so there is no "
+                "clear snow effect yet."
+            )
+        st.markdown(verdict)
+    st.caption(
+        f"A snow day has at least {cm} cm of snowfall at Halifax Stanfield airport. On time uses "
+        "the headline metric. Weather: based on Environment and Climate Change Canada data."
     )
 
 st.subheader("Route leaderboard")

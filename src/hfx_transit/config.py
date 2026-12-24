@@ -76,6 +76,10 @@ class Settings:
         return self.data_dir / "static"
 
     @property
+    def weather_dir(self) -> Path:
+        return self.data_dir / "weather"
+
+    @property
     def state_dir(self) -> Path:
         return self.data_dir / "state"
 

@@ -1,0 +1,2 @@
+snow_day_min_snowfall_cm,snow_days,other_days,days_without_weather,snow_day_trips,other_day_trips,snow_day_timepoint_events,other_day_timepoint_events,otp_snow_days,otp_other_days,otp_difference,otp_difference_low,otp_difference_high,median_delay_snow_days_seconds,median_delay_other_days_seconds,is_thin_sample,is_clear_difference
+2,1,8,1,204,10317,748,38808,0.7594,0.6249,0.1345,0.0885,0.1768,56.0,70.0,true,false

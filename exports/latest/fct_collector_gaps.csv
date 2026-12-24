@@ -9,6 +9,11 @@ alerts,2026-12-20 07:55:36,2026-12-21 01:25:45,63009,ssd_disconnected,laptop_awa
 alerts,2026-12-21 08:01:59,2026-12-21 12:45:34,17015,ssd_disconnected,laptop_away_or_storage,collector was not running
 alerts,2026-12-21 13:37:43,2026-12-21 14:02:38,1495,mac_asleep,laptop_off_or_asleep,connection_error x1
 alerts,2026-12-21 17:07:15,2026-12-21 20:57:00,13785,ssd_disconnected,laptop_away_or_storage,collector was not running
+alerts,2026-12-22 00:36:38,2026-12-22 17:12:55,59777,mac_asleep,laptop_off_or_asleep,dns_error x90
+alerts,2026-12-22 17:34:56,2026-12-22 19:19:03,6247,dns_error,network,dns_error x51
+alerts,2026-12-22 19:59:04,2026-12-22 20:15:05,961,dns_error,network,dns_error x7
+alerts,2026-12-22 20:31:06,2026-12-22 23:55:21,12255,dns_error,network,dns_error x101
+alerts,2026-12-22 23:55:21,2026-12-24 09:17:10,120109,mac_restarted,laptop_off_or_asleep,collector was not running
 trip_updates,2026-12-15 22:26:28,2026-12-15 22:28:25,117,stopped_by_user,planned_stop,""
 trip_updates,2026-12-16 04:06:31,2026-12-16 15:25:11,40720,system_shutdown,laptop_off_or_asleep,"collector was not running; corrected 2026-12-16, first logged as stopped_by_user"
 trip_updates,2026-12-16 17:00:08,2026-12-17 02:19:52,33584,ssd_disconnected,laptop_away_or_storage,collector was not running
@@ -27,6 +32,10 @@ trip_updates,2026-12-21 01:45:48,2026-12-21 02:02:20,992,empty_feed,feed,empty_f
 trip_updates,2026-12-21 08:01:59,2026-12-21 12:45:34,17015,ssd_disconnected,laptop_away_or_storage,collector was not running
 trip_updates,2026-12-21 13:38:43,2026-12-21 14:00:42,1319,mac_asleep,laptop_off_or_asleep,timeout x1
 trip_updates,2026-12-21 17:07:15,2026-12-21 20:57:00,13785,ssd_disconnected,laptop_away_or_storage,collector was not running
+trip_updates,2026-12-22 00:37:38,2026-12-22 17:12:08,59670,mac_asleep,laptop_off_or_asleep,"dns_error x90, timeout x1"
+trip_updates,2026-12-22 17:35:47,2026-12-22 19:19:47,6240,dns_error,network,dns_error x53
+trip_updates,2026-12-22 19:59:52,2026-12-22 20:14:02,850,dns_error,network,dns_error x8
+trip_updates,2026-12-22 23:55:21,2026-12-24 09:17:10,120109,mac_restarted,laptop_off_or_asleep,collector was not running
 vehicle_positions,2026-12-15 22:26:29,2026-12-15 22:28:25,116,stopped_by_user,planned_stop,""
 vehicle_positions,2026-12-16 02:11:44,2026-12-16 04:06:31,6887,empty_feed,feed,open when the collector ended; split from the shutdown row 2026-12-16
 vehicle_positions,2026-12-16 04:06:31,2026-12-16 15:25:11,40720,system_shutdown,laptop_off_or_asleep,"collector was not running; corrected 2026-12-16, first logged as stopped_by_user"
@@ -48,3 +57,7 @@ vehicle_positions,2026-12-21 08:01:59,2026-12-21 12:45:34,17015,ssd_disconnected
 vehicle_positions,2026-12-21 13:38:44,2026-12-21 13:45:45,421,mac_asleep,laptop_off_or_asleep,""
 vehicle_positions,2026-12-21 13:45:45,2026-12-21 14:00:42,897,mac_asleep,laptop_off_or_asleep,""
 vehicle_positions,2026-12-21 17:07:15,2026-12-21 20:57:00,13785,ssd_disconnected,laptop_away_or_storage,collector was not running
+vehicle_positions,2026-12-22 00:37:40,2026-12-22 17:12:08,59668,mac_asleep,laptop_off_or_asleep,dns_error x91
+vehicle_positions,2026-12-22 17:35:17,2026-12-22 19:19:40,6263,dns_error,network,"dns_error x52, timeout x1"
+vehicle_positions,2026-12-22 19:59:45,2026-12-22 20:14:01,856,dns_error,network,"dns_error x7, timeout x1"
+vehicle_positions,2026-12-22 23:55:21,2026-12-24 09:17:10,120109,mac_restarted,laptop_off_or_asleep,collector was not running

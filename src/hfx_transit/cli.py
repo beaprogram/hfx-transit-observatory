@@ -58,6 +58,16 @@ def _fetch_static(settings: Settings, _args: argparse.Namespace) -> int:
     return 0
 
 
+def _fetch_weather(settings: Settings, _args: argparse.Namespace) -> int:
+    from .weather import fetch_weather
+
+    _log_to_console()
+    for year, (days, last) in fetch_weather(settings).items():
+        print(f"  {year}: {days} days with data, the last on {last or 'none yet'}")
+    print(f"Saved in {settings.weather_dir}")
+    return 0
+
+
 def _load(settings: Settings, _args: argparse.Namespace) -> int:
     from .warehouse import load_warehouse
 
@@ -122,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("fetch-static", help="download the schedule if it changed").set_defaults(
         run=_fetch_static
     )
+    commands.add_parser(
+        "fetch-weather", help="download daily weather for Halifax from Environment Canada"
+    ).set_defaults(run=_fetch_weather)
     commands.add_parser("load", help="load collected files into DuckDB").set_defaults(run=_load)
     commands.add_parser(
         "report", help="write the findings into README.md and docs/memo.md"

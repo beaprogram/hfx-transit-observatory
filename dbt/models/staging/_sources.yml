@@ -26,3 +26,8 @@ sources:
         description: Service alerts.
       - name: collector_gaps
         description: Periods without data, with the reason.
+      - name: weather_daily
+        description: >
+          Daily climate data for Halifax Stanfield International Airport (Environment Canada
+          climate ID 8202251), one row per date, from `make weather`. Based on Environment and
+          Climate Change Canada data. Empty until the weather is downloaded.

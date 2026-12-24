@@ -151,6 +151,7 @@ def collect(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         order by reliability.reliability_rank, reliability.stop_id
     """).df()
     padded = ranked.sort_values(["last_stop_early_share", "route_id"], ascending=[False, True])
+    snow = _one(con, "select * from marts.agg_snow_day_comparison")
     return {
         "settings": settings,
         "summary": summary,
@@ -163,6 +164,7 @@ def collect(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
         "padded_routes": padded.head(3),
         "early_departures": float(early.early_departures),
         "peak": peak_comparison(con),
+        "snow": snow,
         "weakest_weekday_hours": weekday_hours.head(3),
         "segments": segments,
         "stops": stops,

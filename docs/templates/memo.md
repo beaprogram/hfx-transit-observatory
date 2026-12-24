@@ -21,11 +21,14 @@ Measured by Halifax Transit's own standard, **$otp of timepoint arrivals were on
 
 4. **Target the stretches of road where buses lose time.** $segments_text
 
+$snow_text
+
 ## How to read these numbers
 
 - On time means arriving between 1 minute early and 3 minutes late at a timepoint, Halifax Transit's standard for conventional buses. Terminals are timepoints, so the last stop of each trip counts.
 - The data was collected on a laptop, so it covers $usable_hours of $collected_hours hours. Buses due while the collector was down are left out rather than counted as missing or late. $coverage_text
 - Rankings include only routes with at least $min_route timepoint arrivals, stops with at least $min_stop observed departures and road segments with at least $min_segment observed trips, at most $max_per_route per route. $not_enough_text
 - Observed times are the realtime feed's own estimates, not a separate measurement.
+- A snow day has at least $snow_cm cm of snowfall at Halifax Stanfield airport, based on Environment and Climate Change Canada data.
 
 The full analysis is in `notebooks/analysis.ipynb` and the dashboard. Contains information licenced under the Open Government Licence—Halifax. This project is independent and is not endorsed by Halifax Regional Municipality or Halifax Transit.

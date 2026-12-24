@@ -1,0 +1,2 @@
+service_date,max_temp_c,min_temp_c,total_snow_cm,is_trace_snow,total_precip_mm,snow_on_ground_cm,is_snow_day,weather_station
+2026-12-17,5.4,-0.6,0.0,true,0.2,0.0,false,HALIFAX STANDFIELD INTL
