@@ -41,5 +41,5 @@ jobs:
       - name: Tests
         run: make test
 
-      - name: Dashboard tests, every page on both exported datasets
+      - name: Dashboard tests (exported tables, every page on latest and sample, new exports)
         run: make dashboard-test

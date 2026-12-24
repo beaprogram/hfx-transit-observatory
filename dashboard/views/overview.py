@@ -7,6 +7,7 @@ from common import (
     HALIFAX_TARGET,
     SEQUENTIAL,
     current_dataset,
+    has_table,
     limits,
     minutes,
     pct,
@@ -97,8 +98,24 @@ with st.container(border=True):
         "views/coverage.py", label="Usable hours and gap reasons", icon=":material/schedule:"
     )
 
-snow = query(dataset, "select * from agg_snow_day_comparison").iloc[0]
-with st.container(border=True):
+
+def snow_panel() -> None:
+    """Snow days against other days, or a note when the exports have no snow day data yet."""
+    snow = (
+        query(dataset, "select * from agg_snow_day_comparison")
+        if has_table(dataset, "agg_snow_day_comparison")
+        else None
+    )
+    if (
+        snow is None
+        or snow.empty
+        or "snow_day_min_snowfall_cm" not in SETTINGS
+        or "min_snow_days" not in SETTINGS
+    ):
+        st.subheader("Snow days")
+        st.markdown("Snow-day data not available yet.")
+        return
+    snow = snow.iloc[0]
     snow_days, other_days = int(snow.snow_days), int(snow.other_days)
     cm, needed = int(SETTINGS.snow_day_min_snowfall_cm), int(SETTINGS.min_snow_days)
     st.subheader("Snow days" + (" (thin)" if bool(snow.is_thin_sample) else ""))
@@ -147,6 +164,10 @@ with st.container(border=True):
         f"A snow day has at least {cm} cm of snowfall at Halifax Stanfield airport. On time uses "
         "the headline metric. Weather: based on Environment and Climate Change Canada data."
     )
+
+
+with st.container(border=True):
+    snow_panel()
 
 st.subheader("Route leaderboard")
 if len(ranked):

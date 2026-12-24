@@ -65,8 +65,20 @@ def current_dataset() -> str:
     return st.session_state.get("dataset") or available_datasets()[0]
 
 
-@st.cache_resource(show_spinner=False)
-def _connection(dataset: str) -> duckdb.DuckDBPyConnection:
+def _snapshot(dataset: str) -> tuple:
+    """The dataset's CSV files with their sizes and change times.
+
+    Part of every cache key, so new or changed exports are picked up. Streamlit Community Cloud
+    pulls a push into the running server and keeps its caches, so a cache keyed on the dataset
+    name alone kept serving tables loaded from the old CSVs.
+    """
+    folder = EXPORTS / dataset
+    files = sorted(folder.glob("*.csv"))
+    return (str(folder), *((p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in files))
+
+
+@st.cache_resource(show_spinner=False, max_entries=4)
+def _connection(dataset: str, snapshot: tuple) -> duckdb.DuckDBPyConnection:
     con = duckdb.connect()
     for path in sorted((EXPORTS / dataset).glob("*.csv")):
         with path.open() as handle:
@@ -80,10 +92,19 @@ def _connection(dataset: str) -> duckdb.DuckDBPyConnection:
     return con
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=500)
+def _query(dataset: str, snapshot: tuple, sql: str) -> pd.DataFrame:
+    return _connection(dataset, snapshot).cursor().sql(sql).df()
+
+
 def query(dataset: str, sql: str) -> pd.DataFrame:
-    """Run SQL on the exported marts of one dataset. Results are cached per dataset and query."""
-    return _connection(dataset).cursor().sql(sql).df()
+    """Run SQL on the exported marts of one dataset. Cached until the exports change."""
+    return _query(dataset, _snapshot(dataset), sql)
+
+
+def has_table(dataset: str, name: str) -> bool:
+    """Whether the dataset's exports include this table, for panels that can do without it."""
+    return (EXPORTS / dataset / f"{name}.csv").exists()
 
 
 def limits(dataset: str) -> pd.Series:

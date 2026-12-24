@@ -1,5 +1,6 @@
 """Run every dashboard page on every exported dataset, headless, and check what a viewer sees."""
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from streamlit.testing.v1 import AppTest
 DASHBOARD = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DASHBOARD))
 
+import common  # noqa: E402
 from common import (  # noqa: E402
     ATTRIBUTION,
     WEATHER_ATTRIBUTION,
@@ -18,7 +20,8 @@ from common import (  # noqa: E402
 )
 
 PAGES = ["views/overview.py", "views/stops.py", "views/route.py", "views/coverage.py"]
-DATASETS = available_datasets()
+# Named here, not discovered, so a missing export fails the tests instead of skipping a dataset.
+DATASETS = ["latest", "sample"]
 
 
 def _run(dataset: str, page: str) -> AppTest:
@@ -37,7 +40,7 @@ def _text(app: AppTest) -> str:
 
 
 def test_both_datasets_are_exported():
-    assert DATASETS == ["latest", "sample"]
+    assert available_datasets() == DATASETS
 
 
 @pytest.mark.parametrize("dataset", DATASETS)
@@ -104,3 +107,41 @@ def test_overview_shows_the_snow_day_panel_and_marks_it_thin(dataset):
     assert expected in headers
     if snow.snow_days and not snow.is_clear_difference:
         assert "no clear snow effect yet" in _text(app)
+
+
+def _exports_without_snow(tmp_path: Path) -> Path:
+    for dataset in DATASETS:
+        shutil.copytree(common.EXPORTS / dataset, tmp_path / dataset)
+        (tmp_path / dataset / "agg_snow_day_comparison.csv").unlink()
+    return tmp_path
+
+
+def _overview(dataset: str = "latest") -> AppTest:
+    app = _run(dataset, "views/overview.py")
+    assert not app.exception, app.exception
+    return app
+
+
+def test_the_snow_panel_says_when_its_data_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(common, "EXPORTS", _exports_without_snow(tmp_path))
+    app = _overview()
+    assert "Snow-day data not available yet." in _text(app)
+    assert ATTRIBUTION in _text(app)
+
+
+def test_new_exports_are_picked_up_by_a_running_app(tmp_path, monkeypatch):
+    """Streamlit Community Cloud pulls a push into the running server and keeps its caches."""
+    exports = _exports_without_snow(tmp_path)
+    monkeypatch.setattr(common, "EXPORTS", exports)
+    assert "Snow-day data not available yet." in _text(_overview())
+
+    shutil.copy(
+        Path(__file__).resolve().parents[2] / "exports" / "latest" / "agg_snow_day_comparison.csv",
+        exports / "latest",
+    )
+    app = _overview()
+    assert "Snow-day data not available yet." not in _text(app)
+    assert any(header.value.startswith("Snow days") for header in app.subheader)
+    assert "Snow days" in [metric.label for metric in app.metric] or "nothing to compare" in _text(
+        app
+    )
