@@ -1,6 +1,6 @@
 # After collection ends on January 31, 2027
 
-The collector stops by itself at 04:00 on January 31, 2027, after the last January 30 trips. Until then every result is marked preliminary. These steps turn the preliminary results into final ones. Run every command from the repository root, `/Volumes/PortableSSD/Projects/hfx-transit-observatory`, one at a time, with the SSD connected.
+The collector stops by itself at 04:00 on January 31, 2027, after the last January 30 trips. Until then every result is marked preliminary. These steps turn the preliminary results into final ones. Run every command from the repository root, one at a time, with the data drive connected.
 
 ## 1. Check that the collector has finished
 
@@ -49,21 +49,7 @@ It shows how many routes, stops and segments have enough data at the current lim
 
 To change a limit, edit only the `vars` in `dbt/dbt_project.yml`, then run `make refresh` again. Nothing else holds the limits.
 
-## 4. Update the resume bullets
-
-Take every number from the refreshed README key findings and `docs/memo.md`, not from memory:
-
-- Service days and observed trips: the **Data** line of the memo.
-- On-time performance and the gap to the 85% target: key findings, first bullet.
-- Share of minutes late from the 10 least reliable routes, and their share of stop events: key findings, second bullet.
-- Share of arrivals at the last stop more than a minute early: key findings, third bullet.
-- The weekday peak difference and its 95% interval: memo, recommendation 3.
-- The snow day result, only if it is a clear difference: README key findings, **Snow days**.
-- The number of dbt tests: the `PASS=` count printed by `make build`.
-
-Keep them free of em dashes, and say "preliminary" nowhere once the data is final.
-
-## 5. Check, commit and push
+## 4. Check, commit and push
 
 ```bash
 make lint
